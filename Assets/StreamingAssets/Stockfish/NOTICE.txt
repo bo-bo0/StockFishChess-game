@@ -1,0 +1,25 @@
+Stockfish 19 native integration
+Copyright (C) 2004-2026 The Stockfish developers (see AUTHORS.txt).
+Stockfish is distributed under GNU GPL version 3 or later; see Copying.txt.
+Source: https://github.com/official-stockfish/Stockfish
+Exact commit: edb0d9db6731067ec50ce619ff372b463bc4dd5d (sf_19).
+
+The embedded neural network nn-1a298aa575a0.nnue is from:
+https://github.com/official-stockfish/networks
+Network SHA256: 1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2
+Network repository license: CC0 1.0 Universal; see NNUE-LICENSE.txt.
+Stockfish's upstream README attributes training data to Leela Chess Zero,
+available under the Open Database License (ODbL).
+
+Corresponding original source is supplied in the development project at
+Native/Stockfish/stockfish-sf19-source.tar.gz. Bridge code, generated-source
+adaptation, network, lock file, and reproduction scripts are in Native/Stockfish.
+See STOCKFISH_INTEGRATION.md for modifications and build procedures.
+
+Distributors must make the complete corresponding source for their exact binary
+available to recipients under GPLv3, including any later modifications and build
+scripts. This notice is not a substitute for providing that source or an
+appropriate compliant source offer. No overall Unity project license is changed
+by this integration. Directly linking this GPL engine has implications for the
+license of a combined distributed application; separating it into a DLL does not
+by itself remove GPL obligations.

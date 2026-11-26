@@ -1,0 +1,6 @@
+{
+  "name": "StockFishChess.Stockfish",
+  "rootNamespace": "StockFishChess.Stockfish",
+  "references": [],
+  "autoReferenced": true
+}

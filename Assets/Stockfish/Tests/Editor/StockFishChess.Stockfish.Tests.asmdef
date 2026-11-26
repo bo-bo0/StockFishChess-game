@@ -1,0 +1,6 @@
+{
+  "name": "StockFishChess.Stockfish.Tests",
+  "references": ["StockFishChess.Stockfish"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "StockFishChess.Stockfish.PlayModeTests",
+  "references": ["StockFishChess.Stockfish", "StockFishChess.Stockfish.Diagnostics", "Unity.ugui", "Unity.InputSystem"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

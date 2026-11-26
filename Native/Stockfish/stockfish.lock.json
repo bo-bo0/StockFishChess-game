@@ -1,0 +1,10 @@
+{
+  "version": "19",
+  "tag": "sf_19",
+  "commit": "edb0d9db6731067ec50ce619ff372b463bc4dd5d",
+  "repository": "https://github.com/official-stockfish/Stockfish.git",
+  "network": "nn-1a298aa575a0.nnue",
+  "sourceArchiveSha256": "f1d9f1ef07b9a9de6011b0ffb24bc9fead0f75356fd64d9b106a7188f4a22737",
+  "networkSha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+  "networkUrl": "https://media.githubusercontent.com/media/official-stockfish/networks/master/nn-1a298aa575a0.nnue"
+}

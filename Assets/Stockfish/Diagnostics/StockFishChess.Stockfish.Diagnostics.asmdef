@@ -1,0 +1,6 @@
+{
+  "name": "StockFishChess.Stockfish.Diagnostics",
+  "rootNamespace": "StockFishChess.Stockfish.Diagnostics",
+  "references": ["StockFishChess.Stockfish", "Unity.ugui", "Unity.InputSystem"],
+  "autoReferenced": true
+}

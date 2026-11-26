@@ -1,0 +1,7 @@
+{
+  "name": "StockFishChess.Stockfish.Editor",
+  "rootNamespace": "StockFishChess.Stockfish.Editor",
+  "references": ["StockFishChess.Stockfish", "StockFishChess.Stockfish.Diagnostics"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}
