@@ -1,0 +1,5 @@
+{
+  "name": "StockFishChess.Chess.Editor",
+  "references": ["StockFishChess.Chess.Runtime", "Unity.InputSystem", "Unity.ugui"],
+  "includePlatforms": ["Editor"]
+}

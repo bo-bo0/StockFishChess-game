@@ -1,0 +1,6 @@
+{
+  "name": "StockFishChess.Chess.Runtime",
+  "rootNamespace": "StockFishChess.Chess",
+  "references": ["StockFishChess.Chess.Core", "StockFishChess.Chess.Opponent", "StockFishChess.Stockfish", "Unity.ugui", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime"],
+  "autoReferenced": true
+}

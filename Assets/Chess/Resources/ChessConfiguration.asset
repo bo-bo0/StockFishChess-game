@@ -1,0 +1,150 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f17e2a539625e179c5d6341562208ee, type: 3}
+  m_Name: ChessConfiguration
+  m_EditorClassIdentifier: 
+  Difficulties:
+  - Name: Beginner
+    Description: A relaxed opponent for learning the moves.
+    Mode: 0
+    Skill: 20
+    Elo: 1320
+    ThinkMilliseconds: 80
+    DepthLimit: 1
+    CandidateCount: 16
+    WeakerCandidateChance: 0.85
+  - Name: Easy
+    Description: Gentle practice with the lowest engine skill.
+    Mode: 1
+    Skill: 0
+    Elo: 1320
+    ThinkMilliseconds: 100
+    DepthLimit: 3
+    CandidateCount: 16
+    WeakerCandidateChance: 0.85
+  - Name: Normal
+    Description: A balanced challenge for regular players.
+    Mode: 2
+    Skill: 20
+    Elo: 1320
+    ThinkMilliseconds: 250
+    DepthLimit: 0
+    CandidateCount: 16
+    WeakerCandidateChance: 0.85
+  - Name: Hard
+    Description: A stronger, more accurate opponent.
+    Mode: 2
+    Skill: 20
+    Elo: 1800
+    ThinkMilliseconds: 500
+    DepthLimit: 0
+    CandidateCount: 16
+    WeakerCandidateChance: 0.85
+  - Name: Expert
+    Description: A demanding tactical challenge.
+    Mode: 2
+    Skill: 20
+    Elo: 2300
+    ThinkMilliseconds: 800
+    DepthLimit: 0
+    CandidateCount: 16
+    WeakerCandidateChance: 0.85
+  - Name: Master
+    Description: Very strong play for experienced players.
+    Mode: 2
+    Skill: 20
+    Elo: 2850
+    ThinkMilliseconds: 1200
+    DepthLimit: 0
+    CandidateCount: 16
+    WeakerCandidateChance: 0.85
+  DesktopEngine:
+    Threads: 1
+    HashMegabytes: 16
+    SafetyMilliseconds: 100
+    MaximumThinkMilliseconds: 2000
+    SearchTimeoutSeconds: 10
+  AndroidEngine:
+    Threads: 1
+    HashMegabytes: 16
+    SafetyMilliseconds: 150
+    MaximumThinkMilliseconds: 1500
+    SearchTimeoutSeconds: 10
+  DefaultPreferences:
+    Version: 1
+    DifficultyIndex: 1
+    Color: 0
+    TimeIndex: 0
+    CustomMinutes: 10
+    IncrementSeconds: 0
+    ShowMoves: 1
+    HighlightLastMove: 1
+    HighlightSelection: 1
+    HighlightCheck: 1
+    Animations: 1
+    Sound: 1
+    AllowUndo: 1
+    AutoQueen: 0
+  TimeControls:
+  - Name: Unlimited
+    StartingSeconds: 0
+    IncrementSeconds: 0
+  - Name: Bullet - 1 minute
+    StartingSeconds: 60
+    IncrementSeconds: 0
+  - Name: Blitz - 3 minutes
+    StartingSeconds: 180
+    IncrementSeconds: 0
+  - Name: Blitz - 5 minutes
+    StartingSeconds: 300
+    IncrementSeconds: 0
+  - Name: Rapid - 10 minutes
+    StartingSeconds: 600
+    IncrementSeconds: 0
+  - Name: Rapid - 15 minutes
+    StartingSeconds: 900
+    IncrementSeconds: 0
+  - Name: Classical - 30 minutes
+    StartingSeconds: 1800
+    IncrementSeconds: 0
+  LightSquare: {r: 0.84, g: 0.87, b: 0.82, a: 1}
+  DarkSquare: {r: 0.27, g: 0.43, b: 0.39, a: 1}
+  SelectedSquare: {r: 0.95, g: 0.74, b: 0.28, a: 0.72}
+  LastMoveSquare: {r: 0.78, g: 0.79, b: 0.30, a: 0.45}
+  CheckSquare: {r: 0.88, g: 0.23, b: 0.25, a: 0.8}
+  LegalMoveColor: {r: 0.05, g: 0.12, b: 0.13, a: 0.4}
+  Pieces:
+  - {fileID: 21300000, guid: 8a7163309e545934ead8661100a2d8e7, type: 3}
+  - {fileID: 21300000, guid: 260e276820bbe2a4b9a603fcfde778e7, type: 3}
+  - {fileID: 21300000, guid: dcafa90beaa35b34da07a7a86fd3a30e, type: 3}
+  - {fileID: 21300000, guid: 586916ee1d3a75743922b45499adc208, type: 3}
+  - {fileID: 21300000, guid: 1aaaff44cf37ad5408d574ab49daa975, type: 3}
+  - {fileID: 21300000, guid: 3e015779b625e3a45abf00dbdab5d9ec, type: 3}
+  - {fileID: 21300000, guid: 048389b8353bb4d499a5ea5648c1a00a, type: 3}
+  - {fileID: 21300000, guid: 77bd0c954a8248245b067bd70146cfe8, type: 3}
+  - {fileID: 21300000, guid: 27fa8617312f73a46bdfffe0c0e66038, type: 3}
+  - {fileID: 21300000, guid: fa570b802c125a140914f98b3f64ebdf, type: 3}
+  - {fileID: 21300000, guid: 2c13a5fbb71a26641a83795ef4a46982, type: 3}
+  - {fileID: 21300000, guid: 2ec2d9e4c49ad3d409fbfc073b150275, type: 3}
+  MoveDuration: 0.44
+  CaptureDuration: 0.4
+  PanelDuration: 0.16
+  MinimumOpponentResponseSeconds: 1
+  MoveSound: {fileID: 8300000, guid: f3bbe86dfa225efb9031db1828e487df, type: 3}
+  CaptureSound: {fileID: 8300000, guid: 5d20c47d64ee5d2983bad3c00e629e6d, type: 3}
+  CastleSound: {fileID: 8300000, guid: f22a4bbfb5a35c8ea41823b8e68a33d2, type: 3}
+  CheckSound: {fileID: 8300000, guid: 0707783b110058a1a22cfb03da4e0e22, type: 3}
+  PromotionSound: {fileID: 8300000, guid: 60c5646f5efd5ad4990a832bf1767d3b, type: 3}
+  GameOverSound: {fileID: 8300000, guid: 905494899123570cbd5fd37204ae80c6, type: 3}
+  SoundVolume: 0.35
+  LogSessionTransitions: 0
+  StartingFen: rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1

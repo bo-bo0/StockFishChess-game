@@ -1,0 +1,5 @@
+{
+  "name": "StockFishChess.Chess.PlayModeTests",
+  "references": ["StockFishChess.Chess.Core", "StockFishChess.Chess.Opponent", "StockFishChess.Chess.Runtime", "Unity.ugui"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

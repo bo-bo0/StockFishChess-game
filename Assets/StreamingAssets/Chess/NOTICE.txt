@@ -1,0 +1,14 @@
+Chess presentation assets
+
+The twelve chess-piece PNGs and six WAV cues in this directory are original,
+procedurally created assets for this project. No external artwork, font glyphs,
+sound recordings or samples are used. The generating source is supplied at
+Tests/Chess/create-presentation-assets.py (Pillow is a development tool only).
+
+These presentation assets are dedicated to the public domain under CC0 1.0
+Universal (SPDX: CC0-1.0). License text:
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+This applies only to these newly created presentation assets. It does not
+change the license of the project, Unity, Stockfish or any other dependency.
+Stockfish notices and corresponding-source obligations remain applicable.

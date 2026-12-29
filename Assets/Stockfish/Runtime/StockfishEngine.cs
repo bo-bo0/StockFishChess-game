@@ -118,6 +118,12 @@ namespace StockFishChess.Stockfish
             return SearchAsync("go movetime " + moveTimeMilliseconds, SearchTimeout, cancellationToken);
         }
 
+        public Task<SearchResult> GetBestMoveAsync(SearchLimits limits, CancellationToken cancellationToken = default)
+        {
+            if (limits == null) throw new ArgumentNullException(nameof(limits));
+            return SearchAsync(limits.Command(), SearchTimeout, cancellationToken);
+        }
+
         public Task<SearchResult> SearchDepthAsync(int depth, CancellationToken cancellationToken = default)
         {
             if (depth < 1 || depth > 128) throw new ArgumentOutOfRangeException(nameof(depth));

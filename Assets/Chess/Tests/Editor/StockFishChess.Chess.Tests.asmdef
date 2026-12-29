@@ -1,0 +1,6 @@
+{
+  "name": "StockFishChess.Chess.Tests",
+  "references": ["StockFishChess.Chess.Core", "StockFishChess.Chess.Runtime", "Unity.ugui", "Unity.InputSystem"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

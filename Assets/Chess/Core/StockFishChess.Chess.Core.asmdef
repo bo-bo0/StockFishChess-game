@@ -1,0 +1,7 @@
+{
+  "name": "StockFishChess.Chess.Core",
+  "rootNamespace": "StockFishChess.Chess",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}
