@@ -25,7 +25,8 @@ namespace StockFishChess.Chess
             new DifficultyPreset { Name = "Normal", Description = "A balanced challenge for regular players.", Mode = StrengthMode.Elo, Elo = 1320, ThinkMilliseconds = 250 },
             new DifficultyPreset { Name = "Hard", Description = "A stronger, more accurate opponent.", Mode = StrengthMode.Elo, Elo = 1800, ThinkMilliseconds = 500 },
             new DifficultyPreset { Name = "Expert", Description = "A demanding tactical challenge.", Mode = StrengthMode.Elo, Elo = 2300, ThinkMilliseconds = 800 },
-            new DifficultyPreset { Name = "Master", Description = "Very strong play for experienced players.", Mode = StrengthMode.Elo, Elo = 2850, ThinkMilliseconds = 1200 }
+            new DifficultyPreset { Name = "Master", Description = "Very strong play for experienced players.", Mode = StrengthMode.Elo, Elo = 2850, ThinkMilliseconds = 1200 },
+            new DifficultyPreset { Name = "Max", Description = "Stockfish at full strength, with no Elo limit.", Mode = StrengthMode.Skill, Skill = 20, ThinkMilliseconds = 30000 }
         };
     }
 

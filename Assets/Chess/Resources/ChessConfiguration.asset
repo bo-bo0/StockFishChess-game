@@ -67,6 +67,15 @@ MonoBehaviour:
     DepthLimit: 0
     CandidateCount: 16
     WeakerCandidateChance: 0.85
+  - Name: Max
+    Description: Stockfish at full strength, with no Elo limit.
+    Mode: 1
+    Skill: 20
+    Elo: 1320
+    ThinkMilliseconds: 30000
+    DepthLimit: 0
+    CandidateCount: 12
+    WeakerCandidateChance: 0.85
   DesktopEngine:
     Threads: 1
     HashMegabytes: 16

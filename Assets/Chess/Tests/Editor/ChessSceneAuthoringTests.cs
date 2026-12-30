@@ -14,6 +14,37 @@ namespace StockFishChess.Chess.Tests
     public sealed class ChessSceneAuthoringTests
     {
         [Test]
+        public void SavedMenuIncludesAllDifficultiesAndFullStrengthMax()
+        {
+            const string path = "Assets/Scenes/ChessGame.unity";
+            Scene scene = SceneManager.GetSceneByPath(path);
+            bool alreadyLoaded = scene.isLoaded;
+            if (!alreadyLoaded) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                ChessApplication app = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<ChessApplication>(true)).Single();
+                DifficultyPreset[] defaults = DifficultyPreset.Defaults();
+                CollectionAssert.AreEqual(defaults.Select(preset => preset.Name), app.Configuration.Difficulties.Select(preset => preset.Name));
+                SerializedProperty buttons = new SerializedObject(app).FindProperty("menu.difficulties");
+                Assert.That(buttons.arraySize, Is.EqualTo(app.Configuration.Difficulties.Length));
+                for (int i = 0; i < buttons.arraySize; i++)
+                {
+                    var button = (Button)buttons.GetArrayElementAtIndex(i).objectReferenceValue;
+                    Assert.That(button, Is.Not.Null);
+                    Assert.That(button.GetComponentInChildren<Text>().text, Is.EqualTo(app.Configuration.Difficulties[i].Name));
+                }
+                foreach (DifficultyPreset max in new[] { defaults.Last(), app.Configuration.Difficulties.Last() })
+                {
+                    Assert.That(max.Name, Is.EqualTo("Max"));
+                    Assert.That(max.Mode, Is.EqualTo(StrengthMode.Skill));
+                    Assert.That(max.Skill, Is.EqualTo(20));
+                    Assert.That(max.DepthLimit, Is.Zero);
+                }
+            }
+            finally { if (!alreadyLoaded) EditorSceneManager.CloseScene(scene, true); }
+        }
+
+        [Test]
         public void MatchLayoutWorksWithoutABrandHeading()
         {
             const string path = "Assets/Scenes/ChessGame.unity";

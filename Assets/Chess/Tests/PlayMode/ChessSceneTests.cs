@@ -14,22 +14,59 @@ namespace StockFishChess.Chess.Tests
 {
     public sealed class ChessSceneTests
     {
-        [Test]
-        public void PreferencesRoundTripAndClamp()
+        [TestCase(4)]
+        [TestCase(6)]
+        public void PreferencesRoundTripAndClamp(int difficultyIndex)
         {
             string saved = PlayerPrefs.GetString("Chess.PlayerPreferences.v1", "");
             try
             {
                 var config = Resources.Load<ChessConfiguration>("ChessConfiguration");
-                var preferences = new PlayerPreferences { DifficultyIndex = 4, Color = ColorChoice.Random, TimeIndex = 3, CustomMinutes = 17, IncrementSeconds = 5, AllowUndo = false, AutoQueen = true, Sound = false };
+                var preferences = new PlayerPreferences { DifficultyIndex = difficultyIndex, Color = ColorChoice.Random, TimeIndex = 3, CustomMinutes = 17, IncrementSeconds = 5, AllowUndo = false, AutoQueen = true, Sound = false };
                 PreferencesStore.Save(preferences);
                 PlayerPreferences loaded = PreferencesStore.Load(config);
-                Assert.That(loaded.DifficultyIndex, Is.EqualTo(4)); Assert.That(loaded.Color, Is.EqualTo(ColorChoice.Random));
+                Assert.That(loaded.DifficultyIndex, Is.EqualTo(difficultyIndex)); Assert.That(loaded.Color, Is.EqualTo(ColorChoice.Random));
                 Assert.That(loaded.CustomMinutes, Is.EqualTo(17)); Assert.That(loaded.IncrementSeconds, Is.EqualTo(5));
                 Assert.That(loaded.AllowUndo, Is.False); Assert.That(loaded.AutoQueen, Is.True); Assert.That(loaded.Sound, Is.False);
                 preferences.CustomMinutes = 999; preferences.IncrementSeconds = -5; preferences.Color = (ColorChoice)99;
                 PreferencesStore.Save(preferences); loaded = PreferencesStore.Load(config);
                 Assert.That(loaded.CustomMinutes, Is.EqualTo(180)); Assert.That(loaded.IncrementSeconds, Is.Zero); Assert.That(loaded.Color, Is.EqualTo(ColorChoice.White));
+            }
+            finally
+            {
+                if (saved.Length == 0) PlayerPrefs.DeleteKey("Chess.PlayerPreferences.v1"); else PlayerPrefs.SetString("Chess.PlayerPreferences.v1", saved);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest, Timeout(90000)]
+        public IEnumerator MaxDifficultyCanBeSelectedAndPlayALegalReply()
+        {
+            string saved = PlayerPrefs.GetString("Chess.PlayerPreferences.v1", "");
+            try
+            {
+#if UNITY_EDITOR
+                yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    "Assets/Scenes/ChessGame.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#else
+                yield return SceneManager.LoadSceneAsync("ChessGame");
+#endif
+                yield return null;
+                var app = UnityEngine.Object.FindAnyObjectByType<ChessApplication>();
+                int index = app.Configuration.Difficulties.Length - 1;
+                Click("Difficulty " + index);
+                Assert.That(app.Preferences.DifficultyIndex, Is.EqualTo(index));
+                Assert.That(PreferencesStore.Load(app.Configuration).DifficultyIndex, Is.EqualTo(index));
+                Click("Color White");
+                app.Preferences.TimeIndex = 0;
+                Click("Start game"); yield return Wait(() => app.Session.State == SessionState.PlayerTurn);
+                Assert.That(app.Session.Settings.Difficulty.Name, Is.EqualTo("Max"));
+                Assert.That(app.Session.Settings.Difficulty.ThinkMilliseconds, Is.GreaterThanOrEqualTo(app.Configuration.DesktopEngine.MaximumThinkMilliseconds));
+                Assert.That(app.Session.Settings.Difficulty.ThinkMilliseconds, Is.GreaterThanOrEqualTo(app.Configuration.AndroidEngine.MaximumThinkMilliseconds));
+                Tap(app, "e2", -1); Tap(app, "e4", -1);
+                yield return Wait(() => app.Session.State == SessionState.PlayerTurn);
+                Assert.That(app.Session.Game.History.Count, Is.EqualTo(2));
+                yield return TaskDone(app.Session.MenuAsync());
             }
             finally
             {
