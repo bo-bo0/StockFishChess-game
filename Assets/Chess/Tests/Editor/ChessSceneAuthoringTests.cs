@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -12,6 +13,37 @@ namespace StockFishChess.Chess.Tests
 {
     public sealed class ChessSceneAuthoringTests
     {
+        [Test]
+        public void MatchLayoutWorksWithoutABrandHeading()
+        {
+            const string path = "Assets/Scenes/ChessGame.unity";
+            Scene scene = SceneManager.GetSceneByPath(path);
+            bool alreadyLoaded = scene.isLoaded;
+            if (!alreadyLoaded) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            ChessApplication app = null;
+            try
+            {
+                ChessApplication saved = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<ChessApplication>(true)).Single();
+                app = Object.Instantiate(saved);
+                object view = typeof(ChessApplication).GetField("gameplay", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(app);
+                MethodInfo layout = view.GetType().GetMethod("Layout", BindingFlags.Instance | BindingFlags.NonPublic);
+                var board = (RectTransform)app.Board.transform;
+                Assert.That(board.parent.Find("Brand"), Is.Null);
+                foreach (Vector2 size in new[] { new Vector2(900, 1500), new Vector2(1440, 900), new Vector2(900, 1500) })
+                {
+                    Assert.DoesNotThrow(() => layout.Invoke(view, new object[] { size.x, size.y }));
+                    Assert.That(board.rect.width, Is.GreaterThan(0));
+                    Assert.That(board.rect.height, Is.EqualTo(board.rect.width));
+                    Assert.That(board.parent.Find("Brand"), Is.Null);
+                }
+            }
+            finally
+            {
+                if (app != null) Object.DestroyImmediate(app.gameObject);
+                if (!alreadyLoaded) EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
         [Test]
         public void SavedUiUsesPersistentKritaSpritesAndSlicedControlFrames()
         {

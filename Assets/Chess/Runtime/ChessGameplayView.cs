@@ -15,7 +15,7 @@ namespace StockFishChess.Chess
         [SerializeField] private Text match, whiteClock, blackClock, captured, moves;
         [SerializeField] private Text whitePlayer, blackPlayer;
         [SerializeField] private Image whiteTurn, blackTurn;
-        [SerializeField] private RectTransform title, matchup, clocks, boardRect, statusRect, controls, historyRect;
+        [SerializeField] private RectTransform matchup, clocks, boardRect, statusRect, controls, historyRect;
         [SerializeField] private ScrollRect historyScroll;
         private int displayedRevision = -1;
         private ChessGame displayedGame;
@@ -35,7 +35,6 @@ namespace StockFishChess.Chess
             Action undo, Action claim, Action restart, Action settings, Action resign, Action copy)
         {
             Root = ChessUi.Rect("Match", parent); ChessUi.Stretch(Root);
-            Text heading = ChessUi.Label("Brand", Root, "STOCKFISH  /  CHESS", 19, ChessUi.Accent); title = heading.rectTransform;
             match = ChessUi.Label("Match details", Root, "", 21, ChessUi.Muted); matchup = match.rectTransform;
             clocks = ChessUi.Rect("Clocks", Root);
             Image whiteCard = ChessUi.Art("White clock", clocks, "button_ivory", true), blackCard = ChessUi.Surface("Black clock", clocks);
@@ -96,7 +95,6 @@ namespace StockFishChess.Chess
         {
             LayoutClocks();
             bool wide = width > height * 1.15f;
-            title.gameObject.SetActive(!wide);
             if (wide)
             {
                 float sidebar = Mathf.Clamp(width * .30f, 360, 440), leftWidth = width - sidebar - 72;
@@ -111,7 +109,7 @@ namespace StockFishChess.Chess
             else
             {
                 float boardSize = Mathf.Min(width - 40, Mathf.Max(240, height - 700));
-                ChessUi.Place(title, 24, 16, width - 48, 28); ChessUi.Place(matchup, 24, 50, width - 48, 58);
+                ChessUi.Place(matchup, 24, 50, width - 48, 58);
                 ChessUi.Place(clocks, 20, 110, width - 40, 100);
                 ChessUi.Place(boardRect, (width - boardSize) / 2, 228, boardSize, boardSize);
                 float below = 244 + boardSize;
