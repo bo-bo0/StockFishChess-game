@@ -18,6 +18,7 @@ namespace StockFishChess.Chess
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private Canvas canvas;
         private ChessFeedback feedback;
+        private MatchInterstitialAds matchAds;
         [SerializeField] private RectTransform safeRoot, modalLayer;
         [SerializeField] private CanvasScaler scaler;
         [SerializeField] private CanvasGroup modalGroup;
@@ -46,6 +47,8 @@ namespace StockFishChess.Chess
             if (canvas == null || menu == null || gameplay == null || modalLayer == null || dialogs == null || dialogs.Length != 4 || audioSource == null)
                 throw new InvalidOperationException("Chess scene UI is missing. Use Chess > Rebuild Playable Scene in Edit Mode.");
             feedback = new ChessFeedback(audioSource, configuration, preferences);
+            matchAds = new MatchInterstitialAds(feedback.Stop);
+            matchAds.Initialize();
             menu.Initialize(configuration, preferences, () => Run(() => StartMatchAsync()));
             gameplay.Initialize(configuration, preferences,
                 () => Run(() => Session.UndoAsync()), ClaimDraw,
@@ -108,6 +111,7 @@ namespace StockFishChess.Chess
 
         public Task StartMatchAsync()
         {
+            if (matchAds.IsShowing) return Task.CompletedTask;
             PreferencesStore.Save(preferences); claimMode = false; finalBoard = false; resultShown = null; HideDialog(); feedback.Stop();
             Side side = preferences.Color == ColorChoice.Random ? (UnityEngine.Random.Range(0, 2) == 0 ? Side.White : Side.Black) : preferences.Color == ColorChoice.White ? Side.White : Side.Black;
             bool custom = preferences.TimeIndex == configuration.TimeControls.Length;
@@ -118,6 +122,7 @@ namespace StockFishChess.Chess
         }
         public Task RestartAsync(bool newMatch = false)
         {
+            if (matchAds.IsShowing) return Task.CompletedTask;
             claimMode = false; finalBoard = false; resultShown = null; HideDialog(); feedback.Stop();
             MatchSettings settings = Session.Settings;
             if (newMatch && preferences.Color == ColorChoice.Random)
@@ -146,7 +151,7 @@ namespace StockFishChess.Chess
             if (configuration.LogSessionTransitions) Debug.Log("Chess session: " + Session.State);
             bool isMenu = Session.State == SessionState.Configuration;
             menu.Root.gameObject.SetActive(isMenu); gameplay.Root.gameObject.SetActive(!isMenu);
-            if (isMenu) { HideDialog(); gameplay.Board.CancelEffects(); claimMode = false; return; }
+            if (isMenu) { HideDialog(); gameplay.Board.CancelEffects(); claimMode = false; matchAds.SessionChanged(Session); return; }
             if (Session.State != SessionState.PlayerTurn) claimMode = false;
             if (Session.State != SessionState.GameOver) finalBoard = false;
             if (Session.State == SessionState.Initializing) { HideDialog(); gameplay.Board.CancelEffects(); }
@@ -162,6 +167,7 @@ namespace StockFishChess.Chess
             else if (dialogKind == "promotion" || dialogKind == "error" || (dialogKind == "result" && Session.State != SessionState.GameOver)) HideDialog();
             if (!Session.CanInteract) gameplay.Board.CancelSelection();
             gameplay.Refresh(Session, StatusText(), claimMode);
+            matchAds.SessionChanged(Session);
         }
 
         private void MoveRequested(int from, int to)
@@ -299,6 +305,7 @@ namespace StockFishChess.Chess
 
         private void Update()
         {
+            matchAds.Tick();
             Session.Tick(); gameplay.UpdateClocks(Session); UpdateLayout();
             if (notificationUntil > 0 && Time.unscaledTime >= notificationUntil) { notificationUntil = 0; gameplay.Status.text = StatusText(); }
             if (modalLayer.gameObject.activeSelf && preferences.Animations && configuration.PanelDuration > 0)
@@ -340,6 +347,7 @@ namespace StockFishChess.Chess
         private async void OnDestroy()
         {
             closing = true;
+            matchAds?.Dispose();
             if (Session == null) return;
             Session.Changed -= SessionChanged; Session.MovePlayed -= MovePlayed;
             try { await Session.CloseAsync(); } catch (Exception ex) { Debug.LogException(ex); }
