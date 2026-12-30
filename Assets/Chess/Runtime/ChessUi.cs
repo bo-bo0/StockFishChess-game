@@ -6,11 +6,11 @@ namespace StockFishChess.Chess
 {
     internal static class ChessUi
     {
-        internal static readonly Color Background = new Color(.045f, .075f, .09f);
-        internal static readonly Color Card = new Color(.09f, .14f, .16f);
-        internal static readonly Color TextColor = new Color(.93f, .95f, .91f);
-        internal static readonly Color Muted = new Color(.62f, .71f, .71f);
-        internal static readonly Color Accent = new Color(.80f, .69f, .40f);
+        internal static readonly Color Background = new Color(.14f, .10f, .07f);
+        internal static readonly Color TextColor = new Color(.95f, .91f, .81f);
+        internal static readonly Color Muted = new Color(.76f, .68f, .55f);
+        internal static readonly Color Accent = new Color(.91f, .78f, .57f);
+        internal static readonly Color ButtonTint = new Color(.45f, .37f, .28f);
         internal static Font Font => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
 #if UNITY_EDITOR
@@ -34,6 +34,17 @@ namespace StockFishChess.Chess
         {
             var rect = Rect(name, parent); var image = rect.gameObject.AddComponent<Image>(); image.color = color; return image;
         }
+        internal static Image Art(string name, Transform parent, string asset, bool sliced = false)
+        {
+            Image image = Panel(name, parent, Color.white);
+            image.sprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Chess/Art/UI/" + asset + ".png");
+            if (image.sprite == null) throw new System.InvalidOperationException("Missing chess UI art: " + asset);
+            image.type = sliced ? Image.Type.Sliced : Image.Type.Simple;
+            image.raycastTarget = false;
+            return image;
+        }
+        internal static Image Surface(string name, Transform parent, bool inset = false)
+            => Art(name, parent, inset ? "panel_inset" : "panel_walnut", true);
         internal static LayoutElement Size(Component component, float height, float width = -1)
         {
             var size = component.GetComponent<LayoutElement>() ?? component.gameObject.AddComponent<LayoutElement>(); size.minHeight = height; size.preferredHeight = height;
@@ -50,11 +61,13 @@ namespace StockFishChess.Chess
         }
         internal static Button Button(string name, Transform parent, string value, UnityAction action, bool primary = false)
         {
-            Image panel = Panel(name, parent, primary ? Accent : new Color(.16f, .24f, .26f));
+            Image panel = Art(name, parent, primary ? "button_tan" : "button_ivory", true);
+            panel.color = primary ? Color.white : ButtonTint; panel.raycastTarget = true;
             var button = panel.gameObject.AddComponent<Button>(); button.targetGraphic = panel;
-            var colors = button.colors; colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f); colors.pressedColor = new Color(.8f, .8f, .8f); colors.disabledColor = new Color(.5f, .5f, .5f, .55f); button.colors = colors;
+            var colors = button.colors; colors.highlightedColor = new Color(1.18f, 1.14f, 1.06f); colors.selectedColor = colors.highlightedColor; colors.pressedColor = new Color(.8f, .76f, .66f); colors.disabledColor = new Color(.7f, .65f, .55f, .5f); button.colors = colors;
             if (action != null) button.onClick.AddListener(action);
-            Text text = Label("Label", panel.transform, value, 22, primary ? Background : TextColor); text.alignment = TextAnchor.MiddleCenter; Stretch(text.rectTransform, 7);
+            Text text = Label("Label", panel.transform, value, 20, primary ? Background : TextColor); text.alignment = TextAnchor.MiddleCenter; Stretch(text.rectTransform, 10);
+            text.fontStyle = FontStyle.Bold;
             Size(button, 56);
             return button;
         }
@@ -73,10 +86,10 @@ namespace StockFishChess.Chess
         }
         internal static ScrollRect Scroll(string name, Transform parent, out RectTransform content)
         {
-            Image background = Panel(name, parent, Card); var scroll = background.gameObject.AddComponent<ScrollRect>();
-            Image viewport = Panel("Viewport", background.transform, Color.white); Stretch(viewport.rectTransform, 4);
+            Image background = Surface(name, parent, true); background.raycastTarget = true; var scroll = background.gameObject.AddComponent<ScrollRect>();
+            Image viewport = Panel("Viewport", background.transform, Color.white); Stretch(viewport.rectTransform, 12);
             var mask = viewport.gameObject.AddComponent<Mask>(); mask.showMaskGraphic = false;
-            content = Column("Content", viewport.transform, 14, 10);
+            content = Column("Content", viewport.transform, 16, 10);
             content.anchorMin = new Vector2(0, 1); content.anchorMax = Vector2.one; content.pivot = new Vector2(.5f, 1);
             content.offsetMin = Vector2.zero; content.offsetMax = Vector2.zero;
             var fitter = content.gameObject.AddComponent<ContentSizeFitter>(); fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -87,8 +100,8 @@ namespace StockFishChess.Chess
         {
             RectTransform rect = Rect(label, parent); Size(rect, 54);
             var toggle = rect.gameObject.AddComponent<Toggle>();
-            Image box = Panel("Box", rect, new Color(.17f, .25f, .27f)); Place(box.rectTransform, 0, 7, 38, 38);
-            Image check = Panel("Check", box.transform, Accent); Stretch(check.rectTransform, 8);
+            Image box = Art("Box", rect, "button_ivory", true); box.color = ButtonTint; box.raycastTarget = true; Place(box.rectTransform, 0, 7, 38, 38);
+            Image check = Art("Check", box.transform, "inlay_diamond"); Stretch(check.rectTransform, 7);
             Text text = Label("Label", rect, label, 22); Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(54, 0);
             toggle.targetGraphic = box; toggle.graphic = check; toggle.isOn = value; toggle.onValueChanged.AddListener(changed);
             return toggle;
@@ -97,7 +110,7 @@ namespace StockFishChess.Chess
         {
             RectTransform row = Row(label, parent);
             Text caption = Label("Caption", row, label, 22); Size(caption, 56).flexibleWidth = 3;
-            Image panel = Panel("Input", row, new Color(.035f, .065f, .08f)); Size(panel, 56, 100).flexibleWidth = 1;
+            Image panel = Surface("Input", row, true); panel.raycastTarget = true; Size(panel, 56, 100).flexibleWidth = 1;
             var input = panel.gameObject.AddComponent<InputField>(); input.targetGraphic = panel; input.contentType = InputField.ContentType.IntegerNumber;
             Text text = Label("Value", panel.transform, value.ToString(), 24); Stretch(text.rectTransform, 10); text.alignment = TextAnchor.MiddleCenter;
             input.textComponent = text; input.text = value.ToString(); input.characterLimit = 3; input.onEndEdit.AddListener(changed);

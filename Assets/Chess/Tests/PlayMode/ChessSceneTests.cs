@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
@@ -114,6 +115,85 @@ namespace StockFishChess.Chess.Tests
             }
         }
 
+        [UnityTest, Timeout(90000)]
+        public IEnumerator ResultDialogActionsWorkWithOrWithoutTheOptionalMessage()
+        {
+            for (int messageState = 0; messageState < 3; messageState++)
+            {
+#if UNITY_EDITOR
+                yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    "Assets/Scenes/ChessGame.unity", new LoadSceneParameters(LoadSceneMode.Single));
+#else
+                yield return SceneManager.LoadSceneAsync("ChessGame");
+#endif
+                var app = UnityEngine.Object.FindAnyObjectByType<ChessApplication>();
+                app.Preferences.Animations = false; app.Preferences.Sound = false;
+                Transform result = app.GetComponentsInChildren<Transform>(true).Single(item => item.name == "Result dialog");
+                if (messageState == 1)
+                {
+                    var dialogs = (Array)typeof(ChessApplication).GetField("dialogs", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(app);
+                    object dialog = dialogs.Cast<object>().Single(item => (string)item.GetType().GetField("Kind", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(item) == "result");
+                    dialog.GetType().GetField("body", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(dialog, null);
+                    result.Find("Dialog message").GetComponent<Text>().text = "Outdated message";
+                }
+                else if (messageState == 2)
+                {
+                    UnityEngine.Object.Destroy(result.Find("Dialog message").gameObject);
+                    yield return null;
+                }
+                var settings = new MatchSettings(Side.White, app.Configuration.Difficulties[0], 60, 0, true);
+                yield return TaskDone(app.Session.StartAsync(settings));
+                Click("Resign"); Click("Confirm");
+                Assert.That(app.Session.State, Is.EqualTo(SessionState.GameOver));
+                Assert.That(result.gameObject.activeInHierarchy, Is.True);
+                Assert.That(result.Find("Dialog title").GetComponent<Text>().text, Is.EqualTo("You resigned. Your opponent won."));
+                if (messageState != 2)
+                    Assert.That(result.Find("Dialog message").GetComponent<Text>().text, Is.EqualTo("The final board and move history are yours to review."));
+                yield return null;
+                Canvas.ForceUpdateCanvases();
+                foreach (Button button in result.GetComponentsInChildren<Button>()) AssertButtonReceivesPointer(button);
+                PointerClick("View final board");
+                yield return null;
+                Assert.That(result.parent.gameObject.activeSelf, Is.False, "Reviewing the board must keep the overlay closed.");
+                Click("New game"); yield return Wait(() => app.Session.State == SessionState.PlayerTurn);
+                app.Session.Resign(); yield return null;
+                PointerClick("Play again"); yield return Wait(() => app.Session.State == SessionState.PlayerTurn);
+                Assert.That(app.Session.Game.Result.IsOver, Is.False);
+                Assert.That(result.parent.gameObject.activeSelf, Is.False);
+                yield return TaskDone(app.Session.StartAsync(new MatchSettings(Side.White, app.Configuration.Difficulties[0], .05, 0, true)));
+                yield return Wait(() => app.Session.State == SessionState.GameOver);
+                Assert.That(app.Session.Game.Result.Reason, Is.EqualTo(EndReason.Time));
+                Assert.That(result.gameObject.activeInHierarchy, Is.True);
+                yield return null;
+                PointerClick("Change settings"); yield return Wait(() => app.Session.State == SessionState.Configuration);
+                Assert.That(result.parent.gameObject.activeSelf, Is.False);
+                yield return TaskDone(app.Session.StartAsync(new MatchSettings(Side.White, app.Configuration.Difficulties[0], 60, 0, true,
+                    "7k/8/5KQ1/8/8/8/8/8 w - - 0 1")));
+                Assert.That(app.Session.TryHumanMove(46, 54, false), Is.True);
+                Assert.That(app.Session.Game.Result.Reason, Is.EqualTo(EndReason.Checkmate));
+                Assert.That(result.gameObject.activeInHierarchy, Is.True);
+                Assert.That(result.Find("Dialog title").GetComponent<Text>().text, Is.EqualTo("You won by checkmate!"));
+                yield return TaskDone(app.Session.MenuAsync());
+            }
+        }
+
+        private static void AssertButtonReceivesPointer(Button button)
+        {
+            Canvas.ForceUpdateCanvases();
+            var data = new PointerEventData(EventSystem.current) { position = Center(button.gameObject), button = PointerEventData.InputButton.Left };
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            EventSystem.current.RaycastAll(data, hits);
+            Assert.That(button.IsInteractable(), Is.True, button.name);
+            Assert.That(hits.Count, Is.GreaterThan(0), button.name);
+            Assert.That(ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject), Is.EqualTo(button.gameObject), button.name);
+        }
+        private static void PointerClick(string name)
+        {
+            Button button = UnityEngine.Object.FindObjectsByType<Button>().Single(item => item.name == name);
+            AssertButtonReceivesPointer(button);
+            var data = new PointerEventData(EventSystem.current) { position = Center(button.gameObject), button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerClickHandler);
+        }
         private static void Click(string name) => UnityEngine.Object.FindObjectsByType<Button>().Single(button => button.gameObject.name == name).onClick.Invoke();
         private static GameObject Square(ChessApplication app, string name) => app.Board.Grid.Find(name).gameObject;
         private static Vector2 Center(GameObject square) => RectTransformUtility.WorldToScreenPoint(null, square.transform.position);

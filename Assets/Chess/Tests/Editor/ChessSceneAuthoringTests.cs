@@ -12,6 +12,38 @@ namespace StockFishChess.Chess.Tests
 {
     public sealed class ChessSceneAuthoringTests
     {
+        [Test]
+        public void SavedUiUsesPersistentKritaSpritesAndSlicedControlFrames()
+        {
+            const string path = "Assets/Scenes/ChessGame.unity";
+            Scene scene = SceneManager.GetSceneByPath(path);
+            bool alreadyLoaded = scene.isLoaded;
+            if (!alreadyLoaded) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                Transform[] hierarchy = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Transform>(true)).ToArray();
+                foreach (Button button in hierarchy.Select(item => item.GetComponent<Button>()).Where(item => item != null))
+                {
+                    Image image = button.GetComponent<Image>();
+                    Assert.That(image.sprite, Is.Not.Null, button.name);
+                    Assert.That(image.type, Is.EqualTo(Image.Type.Sliced), button.name);
+                    Assert.That(AssetDatabase.GetAssetPath(image.sprite), Does.StartWith("Assets/Chess/Art/UI/"), button.name);
+                    Assert.That(image.sprite.border.x, Is.GreaterThan(0), button.name);
+                    Assert.That(image.sprite.border.y, Is.GreaterThan(0), button.name);
+                    Assert.That(image.raycastTarget, Is.True, button.name);
+                }
+                Image background = hierarchy.Single(item => item.name == "Background").GetComponent<Image>();
+                Assert.That(background.sprite.name, Is.EqualTo("background_walnut"));
+                Assert.That(background.raycastTarget, Is.False);
+                foreach (Image decoration in hierarchy.Where(item => item.name == "Active turn").Select(item => item.GetComponent<Image>()))
+                {
+                    Assert.That(decoration.sprite.name, Is.EqualTo("inlay_diamond"));
+                    Assert.That(decoration.raycastTarget, Is.False);
+                }
+            }
+            finally { if (!alreadyLoaded) EditorSceneManager.CloseScene(scene, true); }
+        }
+
         [TestCase(Side.White)]
         [TestCase(Side.Black)]
         public void BoardArtCoordinatesFollowPerspectiveAndFitInsideTheFrame(Side side)
@@ -86,6 +118,19 @@ namespace StockFishChess.Chess.Tests
                 Assert.That(AssetDatabase.Contains(input.point), Is.True); Assert.That(input.point.action, Is.Not.Null);
                 Assert.That(AssetDatabase.Contains(input.leftClick), Is.True); Assert.That(input.leftClick.action, Is.Not.Null);
                 Assert.That(hierarchy.Where(item => item.name.EndsWith("dialog")).All(item => !item.gameObject.activeSelf), Is.True);
+                SerializedProperty dialogs = new SerializedObject(app).FindProperty("dialogs");
+                Assert.That(dialogs.arraySize, Is.EqualTo(4));
+                for (int i = 0; i < dialogs.arraySize; i++)
+                {
+                    SerializedProperty dialog = dialogs.GetArrayElementAtIndex(i);
+                    string kind = dialog.FindPropertyRelative("Kind").stringValue;
+                    foreach (string field in new[] { "Root", "heading", "body" })
+                        Assert.That(dialog.FindPropertyRelative(field).objectReferenceValue, Is.Not.Null, kind + "." + field);
+                    SerializedProperty actions = dialog.FindPropertyRelative("actions");
+                    Assert.That(actions.arraySize, Is.GreaterThan(0), kind);
+                    for (int action = 0; action < actions.arraySize; action++)
+                        Assert.That(actions.GetArrayElementAtIndex(action).objectReferenceValue, Is.Not.Null, kind + ".actions[" + action + "]");
+                }
             }
             finally { if (!alreadyLoaded) EditorSceneManager.CloseScene(scene, true); }
         }

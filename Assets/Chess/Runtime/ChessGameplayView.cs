@@ -13,6 +13,8 @@ namespace StockFishChess.Chess
         [SerializeField] internal Button Undo, Claim, Restart, Settings, Resign, Copy;
         [SerializeField] internal Text Status;
         [SerializeField] private Text match, whiteClock, blackClock, captured, moves;
+        [SerializeField] private Text whitePlayer, blackPlayer;
+        [SerializeField] private Image whiteTurn, blackTurn;
         [SerializeField] private RectTransform title, matchup, clocks, boardRect, statusRect, controls, historyRect;
         [SerializeField] private ScrollRect historyScroll;
         private int displayedRevision = -1;
@@ -34,15 +36,28 @@ namespace StockFishChess.Chess
         {
             Root = ChessUi.Rect("Match", parent); ChessUi.Stretch(Root);
             Text heading = ChessUi.Label("Brand", Root, "STOCKFISH  /  CHESS", 19, ChessUi.Accent); title = heading.rectTransform;
-            match = ChessUi.Label("Match details", Root, "", 22); matchup = match.rectTransform;
+            match = ChessUi.Label("Match details", Root, "", 21, ChessUi.Muted); matchup = match.rectTransform;
             clocks = ChessUi.Rect("Clocks", Root);
-            Image whiteCard = ChessUi.Panel("White clock", clocks, ChessUi.Card), blackCard = ChessUi.Panel("Black clock", clocks, ChessUi.Card);
+            Image whiteCard = ChessUi.Art("White clock", clocks, "button_ivory", true), blackCard = ChessUi.Surface("Black clock", clocks);
             whiteCard.rectTransform.anchorMin = Vector2.zero; whiteCard.rectTransform.anchorMax = new Vector2(.49f, 1); whiteCard.rectTransform.offsetMin = whiteCard.rectTransform.offsetMax = Vector2.zero;
             blackCard.rectTransform.anchorMin = new Vector2(.51f, 0); blackCard.rectTransform.anchorMax = Vector2.one; blackCard.rectTransform.offsetMin = blackCard.rectTransform.offsetMax = Vector2.zero;
-            whiteClock = ChessUi.Label("Time", whiteCard.transform, "", 22); ChessUi.Stretch(whiteClock.rectTransform, 6);
-            blackClock = ChessUi.Label("Time", blackCard.transform, "", 22); ChessUi.Stretch(blackClock.rectTransform, 6);
+            whitePlayer = ChessUi.Label("Player", whiteCard.transform, "WHITE", 15, ChessUi.Background);
+            blackPlayer = ChessUi.Label("Player", blackCard.transform, "BLACK", 15, ChessUi.Muted);
+            ChessUi.Place(whitePlayer.rectTransform, 18, 12, 180, 22); ChessUi.Place(blackPlayer.rectTransform, 18, 12, 180, 22);
+            whiteClock = ChessUi.Label("Time", whiteCard.transform, "", 32, ChessUi.Background);
+            blackClock = ChessUi.Label("Time", blackCard.transform, "", 32);
+            ChessUi.Stretch(whiteClock.rectTransform, 18); ChessUi.Stretch(blackClock.rectTransform, 18);
+            whiteClock.rectTransform.offsetMax = new Vector2(-18, -38); blackClock.rectTransform.offsetMax = new Vector2(-18, -38);
+            whiteClock.fontStyle = blackClock.fontStyle = FontStyle.Bold;
+            whiteTurn = ChessUi.Art("Active turn", whiteCard.transform, "inlay_diamond"); blackTurn = ChessUi.Art("Active turn", blackCard.transform, "inlay_diamond");
+            foreach (Image turn in new[] { whiteTurn, blackTurn })
+            {
+                turn.rectTransform.anchorMin = turn.rectTransform.anchorMax = Vector2.one; turn.rectTransform.pivot = Vector2.one;
+                turn.rectTransform.anchoredPosition = new Vector2(-12, -14); turn.rectTransform.sizeDelta = new Vector2(18, 18);
+            }
             boardRect = ChessUi.Rect("Chessboard", Root); Board = boardRect.gameObject.AddComponent<ChessBoardView>(); Board.BuildSceneObjects(config, prefs);
-            Status = ChessUi.Label("Turn status", Root, "", 24); statusRect = Status.rectTransform;
+            Image statusPanel = ChessUi.Surface("Turn notice", Root, true); statusRect = statusPanel.rectTransform;
+            Status = ChessUi.Label("Turn status", statusPanel.transform, "", 22, ChessUi.Accent); ChessUi.Stretch(Status.rectTransform, 18);
             controls = ChessUi.Column("Match actions", Root, 0, 8);
             RectTransform row = ChessUi.Row("Actions", controls, 54);
             Undo = ChessUi.Button("Undo", row, "Undo", () => undo());
@@ -52,42 +67,43 @@ namespace StockFishChess.Chess
             Restart = ChessUi.Button("New game", row, "New game", () => restart());
             Settings = ChessUi.Button("Settings", row, "Settings", () => settings());
             Resign = ChessUi.Button("Resign", row, "Resign", () => resign());
-            Image historyPanel = ChessUi.Panel("Move history panel", Root, ChessUi.Card); historyRect = historyPanel.rectTransform;
-            Text historyTitle = ChessUi.Label("History title", historyPanel.transform, "MOVES", 17, ChessUi.Accent); ChessUi.Place(historyTitle.rectTransform, 14, 2, 200, 30);
-            captured = ChessUi.Label("Captured pieces", historyPanel.transform, "", 18, ChessUi.Muted);
+            Image historyPanel = ChessUi.Surface("Move history panel", Root); historyRect = historyPanel.rectTransform;
+            Text historyTitle = ChessUi.Label("History title", historyPanel.transform, "THE MATCH RECORD", 16, ChessUi.Accent); ChessUi.Place(historyTitle.rectTransform, 28, 16, 300, 30);
+            captured = ChessUi.Label("Captured pieces", historyPanel.transform, "", 17, ChessUi.Muted);
             captured.rectTransform.anchorMin = new Vector2(0, 1); captured.rectTransform.anchorMax = Vector2.one; captured.rectTransform.pivot = new Vector2(.5f, 1);
-            captured.rectTransform.anchoredPosition = new Vector2(0, -32); captured.rectTransform.sizeDelta = new Vector2(-28, 48);
+            captured.rectTransform.anchoredPosition = new Vector2(0, -44); captured.rectTransform.sizeDelta = new Vector2(-40, 48);
             historyScroll = ChessUi.Scroll("Move history", historyPanel.transform, out RectTransform content);
-            RectTransform history = historyScroll.GetComponent<RectTransform>(); ChessUi.Stretch(history, 6); history.offsetMax = new Vector2(-6, -86);
-            moves = ChessUi.Label("SAN moves", content, "Your moves will appear here.", 23);
+            RectTransform history = historyScroll.GetComponent<RectTransform>(); ChessUi.Stretch(history, 12); history.offsetMax = new Vector2(-12, -104);
+            moves = ChessUi.Label("SAN moves", content, "Your moves will appear here.", 21);
             var fit = moves.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         }
 #endif
 
         internal void Layout(float width, float height)
         {
-            if (width > height * 1.15f)
+            bool wide = width > height * 1.15f;
+            title.gameObject.SetActive(!wide);
+            if (wide)
             {
-                float sidebar = Mathf.Clamp(width * .32f, 340, 460), leftWidth = width - sidebar - 40;
-                float boardSize = Mathf.Min(leftWidth - 24, height - 76);
-                ChessUi.Place(title, 24, 12, leftWidth, 32);
-                ChessUi.Place(boardRect, 12 + (leftWidth - boardSize) / 2, 56 + (height - 68 - boardSize) / 2, boardSize, boardSize);
-                float right = width - sidebar - 16;
-                ChessUi.Place(matchup, right, 14, sidebar, 48); ChessUi.Place(clocks, right, 74, sidebar, 74);
-                ChessUi.Place(statusRect, right, 157, sidebar, 70);
-                ChessUi.Place(controls, right, height - 134, sidebar, 116);
-                ChessUi.Place(historyRect, right, 235, sidebar, Mathf.Max(100, height - 385));
+                float sidebar = Mathf.Clamp(width * .30f, 360, 440), leftWidth = width - sidebar - 72;
+                float boardSize = Mathf.Min(leftWidth, height - 64);
+                ChessUi.Place(boardRect, 24 + (leftWidth - boardSize) / 2, (height - boardSize) / 2, boardSize, boardSize);
+                float right = width - sidebar - 28;
+                ChessUi.Place(matchup, right, 28, sidebar, 58); ChessUi.Place(clocks, right, 100, sidebar, 108);
+                ChessUi.Place(statusRect, right, 224, sidebar, 90);
+                ChessUi.Place(controls, right, height - 152, sidebar, 120);
+                ChessUi.Place(historyRect, right, 330, sidebar, Mathf.Max(150, height - 500));
             }
             else
             {
-                float boardSize = Mathf.Min(width - 24, Mathf.Max(240, height - 530));
-                ChessUi.Place(title, 18, 5, width - 36, 28); ChessUi.Place(matchup, 18, 36, width - 36, 36);
-                ChessUi.Place(clocks, 14, 80, width - 28, 66);
-                ChessUi.Place(boardRect, (width - boardSize) / 2, 158, boardSize, boardSize);
-                float below = 166 + boardSize;
-                ChessUi.Place(statusRect, 18, below, width - 36, 60);
-                ChessUi.Place(controls, 14, below + 66, width - 28, 116);
-                ChessUi.Place(historyRect, 14, below + 192, width - 28, Mathf.Max(120, height - below - 206));
+                float boardSize = Mathf.Min(width - 40, Mathf.Max(240, height - 700));
+                ChessUi.Place(title, 24, 16, width - 48, 28); ChessUi.Place(matchup, 24, 50, width - 48, 58);
+                ChessUi.Place(clocks, 20, 110, width - 40, 100);
+                ChessUi.Place(boardRect, (width - boardSize) / 2, 228, boardSize, boardSize);
+                float below = 244 + boardSize;
+                ChessUi.Place(statusRect, 20, below, width - 40, 76);
+                ChessUi.Place(controls, 20, below + 92, width - 40, 120);
+                ChessUi.Place(historyRect, 20, below + 228, width - 40, Mathf.Max(144, height - below - 248));
             }
         }
 
@@ -97,7 +113,7 @@ namespace StockFishChess.Chess
             if (session.Game == null || session.Settings == null) return;
             ChessGame game = session.Game;
             bool active = !game.Result.IsOver;
-            match.text = "You: " + session.Settings.HumanSide + "  •  Opponent: " + session.Settings.HumanSide.Opposite() + "  •  " + session.Settings.Difficulty.Name;
+            match.text = "YOU  /  " + session.Settings.HumanSide.ToString().ToUpperInvariant() + "     •     STOCKFISH\n" + session.Settings.Difficulty.Name + " opponent";
             bool ready = session.State != SessionState.Initializing && session.State != SessionState.Configuration && session.State != SessionState.Paused;
             Undo.gameObject.SetActive(session.Settings.AllowUndo);
             Undo.interactable = ready && game.History.Count > 0;
@@ -144,10 +160,11 @@ namespace StockFishChess.Chess
         {
             if (session.Clock == null || (!force && Time.unscaledTime < lastClockRefresh + .1f)) return;
             lastClockRefresh = Time.unscaledTime;
-            whiteClock.text = "White" + (session.Settings.HumanSide == Side.White ? " · You" : " · AI") + "\n" + ClockText(session.Clock, Side.White);
-            blackClock.text = "Black" + (session.Settings.HumanSide == Side.Black ? " · You" : " · AI") + "\n" + ClockText(session.Clock, Side.Black);
-            whiteClock.color = session.Clock.Active == Side.White && session.Clock.Running ? ChessUi.Accent : ChessUi.TextColor;
-            blackClock.color = session.Clock.Active == Side.Black && session.Clock.Running ? ChessUi.Accent : ChessUi.TextColor;
+            whitePlayer.text = session.Settings.HumanSide == Side.White ? "WHITE / YOU" : "WHITE / AI";
+            blackPlayer.text = session.Settings.HumanSide == Side.Black ? "BLACK / YOU" : "BLACK / AI";
+            whiteClock.text = ClockText(session.Clock, Side.White); blackClock.text = ClockText(session.Clock, Side.Black);
+            whiteTurn.gameObject.SetActive(session.Clock.Active == Side.White && session.Clock.Running);
+            blackTurn.gameObject.SetActive(session.Clock.Active == Side.Black && session.Clock.Running);
         }
         private static string ClockText(ChessClock clock, Side side)
         {

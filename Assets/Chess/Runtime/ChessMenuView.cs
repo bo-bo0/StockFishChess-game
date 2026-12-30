@@ -62,12 +62,12 @@ namespace StockFishChess.Chess
             configuration = config; preferences = prefs;
             Root = ChessUi.Rect("Configuration", parent); ChessUi.Stretch(Root);
             page = ChessUi.Rect("Setup", Root);
-            Text brand = ChessUi.Label("Brand", page, "STOCKFISH  /  OFFLINE CHESS", 19, ChessUi.Accent); ChessUi.Place(brand.rectTransform, 8, 0, 650, 32);
-            Text title = ChessUi.Label("Title", page, "Make your next move.", 42); ChessUi.Place(title.rectTransform, 8, 37, 680, 65);
+            Text brand = ChessUi.Label("Brand", page, "STOCKFISH   /   NEW MATCH", 17, ChessUi.Accent); ChessUi.Place(brand.rectTransform, 8, 0, 650, 32);
+            Text title = ChessUi.Label("Title", page, "Make your next move.", 38); title.fontStyle = FontStyle.Bold; ChessUi.Place(title.rectTransform, 8, 37, 680, 65);
             ScrollRect scroll = ChessUi.Scroll("Game settings", page, out RectTransform content);
             RectTransform scrollRect = scroll.GetComponent<RectTransform>(); scrollRect.anchorMin = Vector2.zero; scrollRect.anchorMax = Vector2.one;
-            scrollRect.offsetMin = new Vector2(0, 94); scrollRect.offsetMax = new Vector2(0, -120);
-            Section(content, "Choose your opponent");
+            scrollRect.offsetMin = new Vector2(0, 112); scrollRect.offsetMax = new Vector2(0, -120);
+            Section(content, "01   CHOOSE YOUR OPPONENT");
             difficulties = new Button[config.Difficulties.Length];
             RectTransform row = null;
             for (int i = 0; i < difficulties.Length; i++)
@@ -77,12 +77,12 @@ namespace StockFishChess.Chess
                 difficulties[i] = ChessUi.Button("Difficulty " + i, row, config.Difficulties[i].Name, () => { preferences.DifficultyIndex = index; Refresh(); });
             }
             description = ChessUi.Label("Difficulty description", content, "", 22, ChessUi.Muted); ChessUi.Size(description, 64);
-            Section(content, "Your pieces"); row = ChessUi.Row("Your color", content, 60); colors = new Button[3];
+            Section(content, "02   YOUR PIECES"); row = ChessUi.Row("Your color", content, 60); colors = new Button[3];
             for (int i = 0; i < 3; i++)
             {
                 int index = i; colors[i] = ChessUi.Button("Color " + (ColorChoice)i, row, ((ColorChoice)i).ToString(), () => { preferences.Color = (ColorChoice)index; Refresh(); });
             }
-            Section(content, "Time to think");
+            Section(content, "03   TIME TO THINK");
             row = ChessUi.Row("Time control", content, 64);
             previousTime = ChessUi.Button("Previous time", row, "<", null); ChessUi.Size(previousTime, 64, 58).flexibleWidth = 0;
             selectedTime = ChessUi.Label("Selected time", row, "", 24); selectedTime.alignment = TextAnchor.MiddleCenter; ChessUi.Size(selectedTime, 64).flexibleWidth = 4;
@@ -102,16 +102,19 @@ namespace StockFishChess.Chess
             Add("Sound effects", prefs.Sound, value => preferences.Sound = value);
             Add("Allow undo (casual play)", prefs.AllowUndo, value => preferences.AllowUndo = value);
             Add("Always promote to a queen", prefs.AutoQueen, value => preferences.AutoQueen = value);
-            Text footer = ChessUi.Label("Offline note", content, "Everything runs on this device. No account or connection needed.", 19, ChessUi.Muted); ChessUi.Size(footer, 54);
-            play = ChessUi.Button("Start game", page, "Start game", null, true);
+            Text footer = ChessUi.Label("Offline note", page, "Offline play. No account or connection needed.", 16, ChessUi.Muted);
+            footer.alignment = TextAnchor.MiddleCenter;
+            footer.rectTransform.anchorMin = Vector2.zero; footer.rectTransform.anchorMax = new Vector2(1, 0); footer.rectTransform.pivot = new Vector2(.5f, 0);
+            footer.rectTransform.anchoredPosition = Vector2.zero; footer.rectTransform.sizeDelta = new Vector2(0, 24);
+            play = ChessUi.Button("Start game", page, "Play chess   >", null, true);
             RectTransform playRect = play.GetComponent<RectTransform>(); playRect.anchorMin = new Vector2(0, 0); playRect.anchorMax = new Vector2(1, 0);
-            playRect.pivot = new Vector2(.5f, 0); playRect.anchoredPosition = new Vector2(0, 10); playRect.sizeDelta = new Vector2(0, 68);
+            playRect.pivot = new Vector2(.5f, 0); playRect.anchoredPosition = new Vector2(0, 32); playRect.sizeDelta = new Vector2(0, 68);
             Refresh();
         }
         private void Add(string label, bool value, Action<bool> apply) => toggles[toggleIndex++] = ChessUi.Toggle(advanced, label, value, selected => apply(selected));
         private static void Section(Transform parent, string text)
         {
-            Text label = ChessUi.Label(text, parent, text, 24); ChessUi.Size(label, 42); label.fontStyle = FontStyle.Bold;
+            Text label = ChessUi.Label(text, parent, text, 17, ChessUi.Accent); ChessUi.Size(label, 38); label.fontStyle = FontStyle.Bold;
         }
 #endif
         private void SelectTime(int index)
@@ -122,25 +125,25 @@ namespace StockFishChess.Chess
         }
         private static void Selected(Button button, bool selected)
         {
-            button.GetComponent<Image>().color = selected ? ChessUi.Accent : new Color(.16f, .24f, .26f);
+            button.GetComponent<Image>().color = selected ? Color.white : ChessUi.ButtonTint;
             button.GetComponentInChildren<Text>().color = selected ? ChessUi.Background : ChessUi.TextColor;
         }
         private void Refresh()
         {
             for (int i = 0; i < difficulties.Length; i++) Selected(difficulties[i], i == preferences.DifficultyIndex);
             for (int i = 0; i < colors.Length; i++) Selected(colors[i], i == (int)preferences.Color);
-            description.text = configuration.Difficulties[preferences.DifficultyIndex].Description;
             bool isCustom = preferences.TimeIndex == configuration.TimeControls.Length;
             selectedTime.text = isCustom ? "Custom" : configuration.TimeControls[preferences.TimeIndex].Name;
             customMinutes.SetTextWithoutNotify(preferences.CustomMinutes.ToString()); extraSeconds.SetTextWithoutNotify(preferences.IncrementSeconds.ToString());
             custom.gameObject.SetActive(isCustom);
             increment.gameObject.SetActive(isCustom || configuration.TimeControls[preferences.TimeIndex].StartingSeconds > 0);
-            advanced.gameObject.SetActive(expanded); advancedButton.GetComponentInChildren<Text>().text = expanded ? "Gameplay preferences  -" : "Gameplay preferences  +";
+            advanced.gameObject.SetActive(expanded); advancedButton.GetComponentInChildren<Text>().text = "Advanced settings " + (expanded ? "-" : "+");
             if (Application.isPlaying) PreferencesStore.Save(preferences);
         }
         internal void Layout(float width, float height)
         {
-            float size = Mathf.Min(720, width - 40); ChessUi.Place(page, (width - size) / 2, 24, size, height - 48);
+            float size = Mathf.Min(720, width - 48);
+            ChessUi.Place(page, (width - size) / 2, 28, size, height - 56);
         }
     }
 }

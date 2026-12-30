@@ -68,7 +68,7 @@ namespace StockFishChess.Chess
             menu = new ChessMenuView(safeRoot, config, preferences, () => { });
             Action noop = () => { };
             gameplay = new ChessGameplayView(safeRoot, config, preferences, noop, noop, noop, noop, noop, noop);
-            Image shade = ChessUi.Panel("Dialog overlay", safeRoot, new Color(.015f, .035f, .04f, .90f));
+            Image shade = ChessUi.Panel("Dialog overlay", safeRoot, new Color(.07f, .045f, .025f, .90f));
             modalLayer = shade.rectTransform; ChessUi.Stretch(modalLayer); modalGroup = shade.gameObject.AddComponent<CanvasGroup>();
             dialogs = new[]
             {
@@ -101,7 +101,7 @@ namespace StockFishChess.Chess
             {
                 var events = new GameObject("Chess EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule)); events.transform.SetParent(transform, false);
             }
-            Image background = ChessUi.Panel("Background", canvasObject.transform, ChessUi.Background); ChessUi.Stretch(background.rectTransform);
+            Image background = ChessUi.Art("Background", canvasObject.transform, "background_walnut"); ChessUi.Stretch(background.rectTransform);
             safeRoot = ChessUi.Rect("Safe area", background.transform); ChessUi.Stretch(safeRoot);
         }
 #endif

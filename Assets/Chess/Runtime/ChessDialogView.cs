@@ -15,7 +15,9 @@ namespace StockFishChess.Chess
 
         internal void Show(string title, string message)
         {
-            heading.text = title; body.text = message; body.gameObject.SetActive(!string.IsNullOrEmpty(message));
+            heading.text = title;
+            if (body == null) body = Root.Find("Dialog message")?.GetComponent<Text>();
+            if (body != null) { body.text = message; body.gameObject.SetActive(!string.IsNullOrEmpty(message)); }
             Root.gameObject.SetActive(true); Root.SetAsLastSibling();
         }
         internal void Bind(int index, UnityAction action)
@@ -26,10 +28,10 @@ namespace StockFishChess.Chess
 #if UNITY_EDITOR
         internal static ChessDialogView Build(Transform parent, string kind, string name, string title, string message, string[] names, string[] labels, bool promotion = false)
         {
-            Image card = ChessUi.Panel(name, parent, ChessUi.Card);
+            Image card = ChessUi.Surface(name, parent); card.raycastTarget = true;
             var view = new ChessDialogView { Kind = kind, Root = card.rectTransform, actions = new Button[names.Length] };
             RectTransform rect = view.Root; rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f); rect.pivot = new Vector2(.5f, .5f); rect.sizeDelta = new Vector2(650, 0);
-            var layout = rect.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(28, 28, 28, 28); layout.spacing = 14;
+            var layout = rect.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(32, 32, 32, 32); layout.spacing = 14;
             layout.childControlWidth = true; layout.childControlHeight = true; layout.childForceExpandHeight = false;
             rect.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             view.heading = ChessUi.Label("Dialog title", rect, title, 32, ChessUi.Accent); ChessUi.Size(view.heading, 70);
