@@ -29,7 +29,7 @@ namespace StockFishChess.Chess
             for (int i = 0; i < difficulties.Length; i++)
             {
                 int index = i; Bind(difficulties[i], () => { preferences.DifficultyIndex = index; Refresh(); });
-                difficulties[i].GetComponentInChildren<Text>().text = config.Difficulties[i].Name;
+                difficulties[i].GetComponentInChildren<Text>().text = ChessLocalization.Text(config.Difficulties[i].Name);
             }
             for (int i = 0; i < colors.Length; i++)
             {
@@ -133,11 +133,11 @@ namespace StockFishChess.Chess
             for (int i = 0; i < difficulties.Length; i++) Selected(difficulties[i], i == preferences.DifficultyIndex);
             for (int i = 0; i < colors.Length; i++) Selected(colors[i], i == (int)preferences.Color);
             bool isCustom = preferences.TimeIndex == configuration.TimeControls.Length;
-            selectedTime.text = isCustom ? "Custom" : configuration.TimeControls[preferences.TimeIndex].Name;
+            selectedTime.text = ChessLocalization.Text(isCustom ? "Custom" : configuration.TimeControls[preferences.TimeIndex].Name);
             customMinutes.SetTextWithoutNotify(preferences.CustomMinutes.ToString()); extraSeconds.SetTextWithoutNotify(preferences.IncrementSeconds.ToString());
             custom.gameObject.SetActive(isCustom);
             increment.gameObject.SetActive(isCustom || configuration.TimeControls[preferences.TimeIndex].StartingSeconds > 0);
-            advanced.gameObject.SetActive(expanded); advancedButton.GetComponentInChildren<Text>().text = "Advanced settings " + (expanded ? "-" : "+");
+            advanced.gameObject.SetActive(expanded); advancedButton.GetComponentInChildren<Text>().text = ChessLocalization.Format("Advanced settings {0}", expanded ? "-" : "+");
             if (Application.isPlaying) PreferencesStore.Save(preferences);
         }
         internal void Layout(float width, float height)

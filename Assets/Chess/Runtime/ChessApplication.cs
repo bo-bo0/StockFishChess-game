@@ -16,6 +16,8 @@ namespace StockFishChess.Chess
         [SerializeField] private ChessGameplayView gameplay;
         [SerializeField] private ChessDialogView[] dialogs;
         [SerializeField] private AudioSource audioSource;
+        [SerializeField, Tooltip("Production interstitial ad unit ID for builds. Leave empty to use test ads. The Editor always uses test ads.")]
+        private string interstitialAdUnitId = "";
         [SerializeField] private Canvas canvas;
         private ChessFeedback feedback;
         private MatchInterstitialAds matchAds;
@@ -39,6 +41,7 @@ namespace StockFishChess.Chess
 
         private void Awake()
         {
+            ChessLocalizationRuntime.Initialize(transform);
             configuration = configuration != null ? configuration : Resources.Load<ChessConfiguration>("ChessConfiguration");
             if (configuration == null) configuration = ScriptableObject.CreateInstance<ChessConfiguration>();
             preferences = PreferencesStore.Load(configuration);
@@ -47,7 +50,7 @@ namespace StockFishChess.Chess
             if (canvas == null || menu == null || gameplay == null || modalLayer == null || dialogs == null || dialogs.Length != 4 || audioSource == null)
                 throw new InvalidOperationException("Chess scene UI is missing. Use Chess > Rebuild Playable Scene in Edit Mode.");
             feedback = new ChessFeedback(audioSource, configuration, preferences);
-            matchAds = new MatchInterstitialAds(feedback.Stop);
+            matchAds = new MatchInterstitialAds(feedback.Stop, interstitialAdUnitId);
             matchAds.Initialize();
             menu.Initialize(configuration, preferences, () => Run(() => StartMatchAsync()));
             gameplay.Initialize(configuration, preferences,
@@ -191,20 +194,21 @@ namespace StockFishChess.Chess
         private string StatusText()
         {
             if (Time.unscaledTime < notificationUntil) return notification;
-            if (claimMode) return "Choose your intended move to claim a draw. Tap Cancel claim to continue playing.";
+            if (claimMode) return ChessLocalization.Text("Choose your intended move to claim a draw. Tap Cancel claim to continue playing.");
             string status;
             switch (Session.State)
             {
-                case SessionState.Initializing: return "Preparing your game…";
+                case SessionState.Initializing: return ChessLocalization.Text("Preparing your game…");
                 case SessionState.OpponentThinking: status = "Opponent is thinking…"; break;
-                case SessionState.PlayerTurn: return "Your turn";
-                case SessionState.PromotionSelection: return "Choose a piece for promotion. Your clock is running.";
-                case SessionState.Paused: return "Game paused";
+                case SessionState.PlayerTurn: return ChessLocalization.Text("Your turn");
+                case SessionState.PromotionSelection: return ChessLocalization.Text("Choose a piece for promotion. Your clock is running.");
+                case SessionState.Paused: return ChessLocalization.Text("Game paused");
                 case SessionState.GameOver: return ResultText(Session.Game.Result, Session.Settings.HumanSide);
-                case SessionState.Error: return "Opponent unavailable. Retry or change settings.";
+                case SessionState.Error: return ChessLocalization.Text("Opponent unavailable. Retry or change settings.");
                 default: return "";
             }
-            if (Session.Game.Position.IsInCheck(Session.Game.Position.Turn)) status += "  •  Check!";
+            status = ChessLocalization.Text(status);
+            if (Session.Game.Position.IsInCheck(Session.Game.Position.Turn)) status += "  •  " + ChessLocalization.Text("Check!");
             return status;
         }
 
@@ -213,7 +217,7 @@ namespace StockFishChess.Chess
             if (Session.Game == null || Session.Game.Result.IsOver || Session.State == SessionState.Configuration) { HideDialog(); confirmed(); return; }
             Session.Pause();
             if (Session.Game.Result.IsOver) return;
-            ChessDialogView content = Dialog("confirm", title, explanation + " Both clocks are paused while you decide.");
+            ChessDialogView content = Dialog("confirm", title, ChessLocalization.Text(explanation) + " " + ChessLocalization.Text("Both clocks are paused while you decide."));
             content.Bind(0, () => { HideDialog(); confirmed(); });
             content.Bind(1, () =>
             {
@@ -272,7 +276,7 @@ namespace StockFishChess.Chess
             if (Session.Game == null) return;
             try
             {
-                string white = Session.Settings.HumanSide == Side.White ? "Player" : "Stockfish", black = Session.Settings.HumanSide == Side.Black ? "Player" : "Stockfish";
+                string white = Session.Settings.HumanSide == Side.White ? ChessLocalization.Text("Player") : "Stockfish", black = Session.Settings.HumanSide == Side.Black ? ChessLocalization.Text("Player") : "Stockfish";
                 string time = Session.Clock.Unlimited ? "-" : ((int)Session.Settings.StartingSeconds) + "+" + ((int)Session.Settings.IncrementSeconds);
                 string pgn = Session.Game.ExportPgn(white, black, time);
                 GUIUtility.systemCopyBuffer = pgn;
@@ -282,24 +286,24 @@ namespace StockFishChess.Chess
             }
             catch (Exception ex) { Debug.LogException(ex); Notify("The match could not be saved. Please try again."); }
         }
-        private void Notify(string text) { notification = text; notificationUntil = Time.unscaledTime + 4; gameplay.Status.text = text; }
+        private void Notify(string text) { notification = ChessLocalization.Text(text); notificationUntil = Time.unscaledTime + 4; gameplay.Status.text = notification; }
 
         public static string ResultText(GameResult result, Side human)
         {
             bool won = result.Winner == human;
             switch (result.Reason)
             {
-                case EndReason.Checkmate: return won ? "You won by checkmate!" : "You lost by checkmate.";
-                case EndReason.Stalemate: return "Draw by stalemate.";
-                case EndReason.DeadPosition: return "Draw — neither side can checkmate.";
-                case EndReason.FivefoldRepetition: case EndReason.ThreefoldClaim: return "Draw by repetition.";
-                case EndReason.SeventyFiveMoves: case EndReason.FiftyMoveClaim: return "Draw by the move-count rule.";
-                case EndReason.Agreement: return "Draw by agreement.";
-                case EndReason.Resignation: return won ? "You won by resignation." : "You resigned. Your opponent won.";
-                case EndReason.ResignationWithoutMatingMaterial: return "Draw after resignation — no possible checkmate.";
-                case EndReason.Time: return won ? "Your opponent ran out of time. You won!" : "You ran out of time.";
-                case EndReason.TimeWithoutMatingMaterial: return "Draw on time — no possible checkmate.";
-                default: return "Game over";
+                case EndReason.Checkmate: return ChessLocalization.Text(won ? "You won by checkmate!" : "You lost by checkmate.");
+                case EndReason.Stalemate: return ChessLocalization.Text("Draw by stalemate.");
+                case EndReason.DeadPosition: return ChessLocalization.Text("Draw — neither side can checkmate.");
+                case EndReason.FivefoldRepetition: case EndReason.ThreefoldClaim: return ChessLocalization.Text("Draw by repetition.");
+                case EndReason.SeventyFiveMoves: case EndReason.FiftyMoveClaim: return ChessLocalization.Text("Draw by the move-count rule.");
+                case EndReason.Agreement: return ChessLocalization.Text("Draw by agreement.");
+                case EndReason.Resignation: return ChessLocalization.Text(won ? "You won by resignation." : "You resigned. Your opponent won.");
+                case EndReason.ResignationWithoutMatingMaterial: return ChessLocalization.Text("Draw after resignation — no possible checkmate.");
+                case EndReason.Time: return ChessLocalization.Text(won ? "Your opponent ran out of time. You won!" : "You ran out of time.");
+                case EndReason.TimeWithoutMatingMaterial: return ChessLocalization.Text("Draw on time — no possible checkmate.");
+                default: return ChessLocalization.Text("Game over");
             }
         }
 
@@ -343,6 +347,11 @@ namespace StockFishChess.Chess
         private void OnApplicationFocus(bool focused)
         {
             if (!Application.isEditor && !Application.isBatchMode && Application.platform != RuntimePlatform.Android) OnApplicationPause(!focused);
+        }
+        private void OnApplicationQuit()
+        {
+            closing = true;
+            matchAds?.Dispose();
         }
         private async void OnDestroy()
         {

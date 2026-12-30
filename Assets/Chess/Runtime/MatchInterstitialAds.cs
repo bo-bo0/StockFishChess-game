@@ -14,6 +14,7 @@ namespace StockFishChess.Chess
         private static Task initialization;
         private readonly MatchAdSchedule schedule;
         private readonly Action beforeShow;
+        private readonly string adUnitId;
         private InterstitialAd ad;
         private bool initialized, loading, disposed;
         private double loadedAt, retryAt;
@@ -22,9 +23,12 @@ namespace StockFishChess.Chess
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetInitialization() => initialization = null;
 
-        internal MatchInterstitialAds(Action beforeShow)
+        internal MatchInterstitialAds(Action beforeShow, string productionAdUnitId)
         {
             this.beforeShow = beforeShow;
+            adUnitId = !Application.isEditor && !string.IsNullOrWhiteSpace(productionAdUnitId)
+                ? productionAdUnitId.Trim()
+                : Application.platform == RuntimePlatform.IPhonePlayer ? IosTestAdUnit : AndroidTestAdUnit;
             int remaining = 3;
             try { remaining = Mathf.Clamp(PlayerPrefs.GetInt(PreferenceKey, 3), 0, 3); }
             catch (Exception ex) { Debug.LogWarning("Could not read the match ad schedule: " + ex.Message); }
@@ -48,7 +52,7 @@ namespace StockFishChess.Chess
                 initialized = true;
                 Load();
             }
-            catch (Exception ex) { Debug.LogWarning("Test interstitial initialization failed: " + ex.Message); }
+            catch (Exception ex) { Debug.LogWarning("Interstitial initialization failed: " + ex.Message); }
         }
 
         internal void SessionChanged(GameSession session)
@@ -65,7 +69,7 @@ namespace StockFishChess.Chess
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("Test interstitial could not be shown: " + ex.Message);
+                Debug.LogWarning("Interstitial could not be shown: " + ex.Message);
                 ReleaseAd();
             }
         }
@@ -84,8 +88,7 @@ namespace StockFishChess.Chess
             loading = true;
             try
             {
-                string unit = Application.platform == RuntimePlatform.IPhonePlayer ? IosTestAdUnit : AndroidTestAdUnit;
-                InterstitialAd.Load(unit, new AdRequest(), (loaded, error) => MobileAdsEventExecutor.ExecuteInUpdate(() =>
+                InterstitialAd.Load(adUnitId, new AdRequest(), (loaded, error) => MobileAdsEventExecutor.ExecuteInUpdate(() =>
                 {
                     loading = false;
                     if (disposed) { loaded?.Destroy(); return; }
@@ -93,7 +96,7 @@ namespace StockFishChess.Chess
                     {
                         loaded?.Destroy();
                         retryAt = Time.realtimeSinceStartupAsDouble + 30;
-                        Debug.LogWarning("Test interstitial could not be loaded: " + error);
+                        Debug.LogWarning("Interstitial could not be loaded: " + error);
                         return;
                     }
                     ad = loaded;
@@ -109,7 +112,7 @@ namespace StockFishChess.Chess
                     ad.OnAdFullScreenContentFailed += errorInfo => MobileAdsEventExecutor.ExecuteInUpdate(() =>
                     {
                         if (disposed || ad != loaded) return;
-                        Debug.LogWarning("Test interstitial failed to open: " + errorInfo);
+                        Debug.LogWarning("Interstitial failed to open: " + errorInfo);
                         ReleaseAd();
                     });
                 }));
@@ -118,7 +121,7 @@ namespace StockFishChess.Chess
             {
                 loading = false;
                 retryAt = Time.realtimeSinceStartupAsDouble + 30;
-                Debug.LogWarning("Test interstitial could not be loaded: " + ex.Message);
+                Debug.LogWarning("Interstitial could not be loaded: " + ex.Message);
             }
         }
 
@@ -146,6 +149,7 @@ namespace StockFishChess.Chess
 
         public void Dispose()
         {
+            if (disposed) return;
             disposed = true;
             ReleaseAd();
         }

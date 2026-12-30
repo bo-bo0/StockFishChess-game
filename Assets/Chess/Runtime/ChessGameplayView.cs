@@ -125,18 +125,18 @@ namespace StockFishChess.Chess
             if (session.Game == null || session.Settings == null) return;
             ChessGame game = session.Game;
             bool active = !game.Result.IsOver;
-            match.text = session.Settings.Difficulty.Name + " opponent";
+            match.text = ChessLocalization.Format("{0} opponent", ChessLocalization.Text(session.Settings.Difficulty.Name));
             bool ready = session.State != SessionState.Initializing && session.State != SessionState.Configuration && session.State != SessionState.Paused;
             Undo.gameObject.SetActive(session.Settings.AllowUndo);
             Undo.interactable = ready && game.History.Count > 0;
             Resign.interactable = active && ready;
             Restart.interactable = session.State != SessionState.Initializing;
             Claim.interactable = session.CanInteract && AnyClaim(game);
-            Claim.GetComponentInChildren<Text>().text = claimMode ? "Cancel claim" : "Claim draw";
+            Claim.GetComponentInChildren<Text>().text = ChessLocalization.Text(claimMode ? "Cancel claim" : "Claim draw");
             Board.Render(game.Position, session.Settings.HumanSide, game.History.Count > 0 ? game.History[game.History.Count - 1] : null, animate);
             if (game != displayedGame || game.Revision != displayedRevision)
             {
-                moves.text = game.History.Count == 0 ? "Your moves will appear here." : game.MoveText();
+                moves.text = game.History.Count == 0 ? ChessLocalization.Text("Your moves will appear here.") : game.MoveText();
                 captured.text = Captures(game);
                 displayedRevision = game.Revision; displayedGame = game;
                 Canvas.ForceUpdateCanvases(); historyScroll.verticalNormalizedPosition = 0;
@@ -159,7 +159,7 @@ namespace StockFishChess.Chess
                 }
                 return text.Length == 0 ? "—" : text.ToString();
             }
-            return "White took: " + Pieces(Side.White) + "\nBlack took: " + Pieces(Side.Black);
+            return ChessLocalization.Format("White took: {0}\nBlack took: {1}", Pieces(Side.White), Pieces(Side.Black));
         }
         internal static bool AnyClaim(ChessGame game)
         {
@@ -172,17 +172,17 @@ namespace StockFishChess.Chess
         {
             if (session.Clock == null || (!force && Time.unscaledTime < lastClockRefresh + .1f)) return;
             lastClockRefresh = Time.unscaledTime;
-            whitePlayer.text = session.Settings.HumanSide == Side.White ? "WHITE / YOU" : "WHITE / Stockfish";
-            blackPlayer.text = session.Settings.HumanSide == Side.Black ? "BLACK / YOU" : "BLACK / Stockfish";
+            whitePlayer.text = ChessLocalization.Text(session.Settings.HumanSide == Side.White ? "WHITE / YOU" : "WHITE / Stockfish");
+            blackPlayer.text = ChessLocalization.Text(session.Settings.HumanSide == Side.Black ? "BLACK / YOU" : "BLACK / Stockfish");
             whiteClock.text = ClockText(session.Clock, Side.White); blackClock.text = ClockText(session.Clock, Side.Black);
             whiteTurn.gameObject.SetActive(session.Clock.Active == Side.White && session.Clock.Running);
             blackTurn.gameObject.SetActive(session.Clock.Active == Side.Black && session.Clock.Running);
         }
         private static string ClockText(ChessClock clock, Side side)
         {
-            if (clock.Unlimited) return "Unlimited";
+            if (clock.Unlimited) return ChessLocalization.Text("Unlimited");
             double seconds = clock.Remaining(side);
-            if (seconds < 10) return seconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+            if (seconds < 10) return seconds.ToString("0.0", ChessLocalization.Culture);
             int total = (int)Math.Ceiling(seconds); return (total / 60).ToString("00") + ":" + (total % 60).ToString("00");
         }
     }

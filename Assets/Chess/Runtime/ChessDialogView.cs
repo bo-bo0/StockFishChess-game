@@ -15,9 +15,9 @@ namespace StockFishChess.Chess
 
         internal void Show(string title, string message)
         {
-            heading.text = title;
+            heading.text = ChessLocalization.Text(title);
             if (body == null) body = Root.Find("Dialog message")?.GetComponent<Text>();
-            if (body != null) { body.text = message; body.gameObject.SetActive(!string.IsNullOrEmpty(message)); }
+            if (body != null) { body.text = ChessLocalization.Text(message); body.gameObject.SetActive(!string.IsNullOrEmpty(message)); }
             Root.gameObject.SetActive(true); Root.SetAsLastSibling();
         }
         internal void Bind(int index, UnityAction action)
