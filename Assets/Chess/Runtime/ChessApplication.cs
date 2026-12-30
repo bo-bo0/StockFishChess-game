@@ -191,7 +191,7 @@ namespace StockFishChess.Chess
             {
                 case SessionState.Initializing: return "Preparing your game…";
                 case SessionState.OpponentThinking: status = "Opponent is thinking…"; break;
-                case SessionState.PlayerTurn: status = "Your turn — " + Session.Settings.HumanSide; break;
+                case SessionState.PlayerTurn: return "Your turn";
                 case SessionState.PromotionSelection: return "Choose a piece for promotion. Your clock is running.";
                 case SessionState.Paused: return "Game paused";
                 case SessionState.GameOver: return ResultText(Session.Game.Result, Session.Settings.HumanSide);
