@@ -116,6 +116,25 @@ MonoBehaviour:
   - Name: Classical - 30 minutes
     StartingSeconds: 1800
     IncrementSeconds: 0
+  LightSquareSprite: {fileID: 21300000, guid: d4018613e363cd040883533d5cd5f98b, type: 3}
+  DarkSquareSprite: {fileID: 21300000, guid: b1b7a778e9ff79c4ba0295c19920cfed, type: 3}
+  Coordinates:
+  - {fileID: -1936721687262280762, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 8617594371244757527, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: -8020607937708575898, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: -462102481939342333, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: -4370288449084275737, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 7259467262113834181, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 1424283161254219092, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 3116440051471777760, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 1810913636911837087, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 2554404423998762441, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 8640870101865098621, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: 968430876484792030, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: -5951066928039367123, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: -878512962768573210, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: -3440681811272388031, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
+  - {fileID: -7691457549280377390, guid: 77b8da023d0110f4e9f552eded0399cb, type: 3}
   LightSquare: {r: 0.84, g: 0.87, b: 0.82, a: 1}
   DarkSquare: {r: 0.27, g: 0.43, b: 0.39, a: 1}
   SelectedSquare: {r: 0.95, g: 0.74, b: 0.28, a: 0.72}

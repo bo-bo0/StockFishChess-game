@@ -165,6 +165,82 @@ namespace StockFishChess.Chess.Tests
             Assert.That(board.Grid.Find("Impact pulse"), Is.Null);
         }
 
+        [UnityTest]
+        public IEnumerator CheckCreatesAnAnimatedDangerOverlayWithoutMovingOrBlockingTheKing()
+        {
+            var game = new ChessGame("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1");
+            Show(game);
+            CheckDangerEffect effect = board.Grid.GetComponentsInChildren<CheckDangerEffect>().Single();
+            Assert.That(effect.raycastTarget, Is.False);
+            Assert.That(effect.transform.GetSiblingIndex(), Is.LessThan(Piece("e1").transform.GetSiblingIndex()));
+            AssertDangerCentered(effect, "e1");
+            Image square = board.Grid.Find("e1/Highlight").GetComponent<Image>();
+            float initialAlpha = square.color.a;
+            Canvas.ForceUpdateCanvases();
+            Color32[] before = effect.canvasRenderer.GetMesh().colors32;
+            AdvanceCheck(.1f); Canvas.ForceUpdateCanvases();
+            Assert.That(square.color.a, Is.GreaterThan(initialAlpha + .1f), "Heartbeat brightens the checked square even with timeScale zero.");
+            Assert.That(effect.canvasRenderer.GetMesh().colors32.SequenceEqual(before), Is.False);
+            Resting(Piece("e1"));
+            Assert.That(board.Grid.GetComponentsInChildren<CheckDangerEffect>().Length, Is.EqualTo(1));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator CheckDangerFollowsOrientationAndClearsOnEscapeResetOrDisable()
+        {
+            var game = new ChessGame("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1");
+            Show(game);
+            Play(game, "e1d1");
+            Assert.That(board.Grid.GetComponentsInChildren<CheckDangerEffect>().Length, Is.Zero, "Escaping check removes the alarm immediately.");
+            yield return null;
+            Assert.That(board.Grid.Find("Check danger"), Is.Null);
+            Assert.That(game.Undo(), Is.True); Show(game, Side.Black);
+            AssertDangerCentered(board.Grid.GetComponentsInChildren<CheckDangerEffect>().Single(), "e1");
+            board.gameObject.SetActive(false); yield return null;
+            Assert.That(board.Grid.Find("Check danger"), Is.Null);
+            board.gameObject.SetActive(true); Show(game);
+            Assert.That(board.Grid.GetComponentsInChildren<CheckDangerEffect>().Length, Is.EqualTo(1));
+            Show(new ChessGame()); yield return null;
+            Assert.That(board.Grid.Find("Check danger"), Is.Null, "Starting a safe position removes the previous check warning.");
+            Assert.That(board.Grid.Find("e1/Highlight").GetComponent<Image>().color.a, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator CheckPreferencesKeepAStaticWarningOrRemoveItCompletely()
+        {
+            preferences.Animations = false;
+            var game = new ChessGame("4k3/8/8/8/8/8/4r3/4K3 w - - 0 1");
+            Show(game);
+            CheckDangerEffect effect = board.Grid.GetComponentsInChildren<CheckDangerEffect>().Single();
+            Canvas.ForceUpdateCanvases();
+            Vector3[] vertices = effect.canvasRenderer.GetMesh().vertices;
+            Color32[] colors = effect.canvasRenderer.GetMesh().colors32;
+            AdvanceCheck(.4f); Canvas.ForceUpdateCanvases();
+            Assert.That(effect.canvasRenderer.GetMesh().vertices.SequenceEqual(vertices), Is.True);
+            Assert.That(effect.canvasRenderer.GetMesh().colors32.SequenceEqual(colors), Is.True);
+            Assert.That(board.Grid.Find("e1/Highlight").GetComponent<Image>().color, Is.EqualTo(configuration.CheckSquare));
+            preferences.HighlightCheck = false; Show(game); yield return null;
+            Assert.That(board.Grid.Find("Check danger"), Is.Null);
+            Assert.That(board.Grid.Find("e1/Highlight").GetComponent<Image>().color.a, Is.Zero);
+        }
+
+        private void AssertDangerCentered(CheckDangerEffect effect, string square)
+        {
+            Canvas.ForceUpdateCanvases();
+            Mesh mesh = effect.canvasRenderer.GetMesh();
+            Assert.That(mesh, Is.Not.Null); Assert.That(mesh.vertexCount, Is.GreaterThan(0));
+            Vector2 expected = effect.transform.InverseTransformPoint(board.Grid.Find(square).position);
+            Assert.That(mesh.vertices.Any(vertex => Vector2.Distance(vertex, expected) < .1f), Is.True, "Danger aura must follow the checked king in either perspective.");
+        }
+
+        private void AdvanceCheck(float seconds)
+        {
+            FieldInfo start = typeof(ChessBoardView).GetField("checkStartedAt", BindingFlags.NonPublic | BindingFlags.Instance);
+            start.SetValue(board, (float)start.GetValue(board) - seconds);
+            typeof(ChessBoardView).GetMethod("UpdateCheckEffect", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(board, null);
+        }
+
         private Image Piece(string square) => board.Grid.Find("Piece " + square).GetComponent<Image>();
         private void Show(ChessGame game, Side side = Side.White) => board.Render(game.Position, side,
             game.History.Count == 0 ? null : game.History[game.History.Count - 1]);

@@ -14,6 +14,10 @@ namespace StockFishChess.Chess
         public PlayerPreferences DefaultPreferences = new PlayerPreferences();
         public TimePreset[] TimeControls = TimePreset.Defaults();
         [Header("Board")]
+        public Sprite LightSquareSprite;
+        public Sprite DarkSquareSprite;
+        [Tooltip("Files a through h, then ranks 1 through 8.")]
+        public Sprite[] Coordinates = new Sprite[16];
         public Color LightSquare = new Color(.84f, .87f, .82f);
         public Color DarkSquare = new Color(.27f, .43f, .39f);
         public Color SelectedSquare = new Color(.95f, .74f, .28f, .72f);

@@ -10,7 +10,7 @@ namespace StockFishChess.Chess
         [SerializeField] private Image[] squares = new Image[64], pieces = new Image[64], overlays = new Image[64];
         [SerializeField] private MoveIndicator[] markers = new MoveIndicator[64];
         [SerializeField] private Text[] fallbackLabels = new Text[64];
-        [SerializeField] private List<Text> coordinates = new List<Text>();
+        [SerializeField] private List<Image> coordinates = new List<Image>();
         [SerializeField] private Image captureTemplate;
         private readonly List<Motion> motions = new List<Motion>();
         [SerializeField] private RectTransform grid;
@@ -23,6 +23,9 @@ namespace StockFishChess.Chess
         [SerializeField] private ChessPlayerInput input;
         private Side perspective;
         private Vector2 gridRestPosition;
+        private CheckDangerEffect checkEffect;
+        private int checkedSquare = -1;
+        private float checkStartedAt;
         private const float AnticipationFraction = .12f, ImpactFraction = .72f;
         public Func<bool> CanInteract { get => input.CanInteract; set => input.CanInteract = value; }
         public Action<int, int> MoveRequested { get => input.MoveRequested; set => input.MoveRequested = value; }
@@ -60,7 +63,7 @@ namespace StockFishChess.Chess
             if (Application.isPlaying) throw new InvalidOperationException("Bake the board in Edit Mode.");
             configuration = config; preferences = prefs;
             input = gameObject.AddComponent<ChessPlayerInput>(); input.Initialize(this, config);
-            Image frame = gameObject.AddComponent<Image>(); frame.color = new Color(.14f, .21f, .22f);
+            var frame = gameObject.AddComponent<BoardFrame>(); frame.raycastTarget = false;
             grid = ChessUi.Rect("Squares", transform);
             grid.anchorMin = new Vector2(.045f, .045f); grid.anchorMax = new Vector2(.955f, .955f); grid.offsetMin = grid.offsetMax = Vector2.zero;
             for (int i = 0; i < 64; i++)
@@ -80,8 +83,8 @@ namespace StockFishChess.Chess
             }
             for (int i = 0; i < 32; i++)
             {
-                Text coordinate = ChessUi.Label("Coordinate", transform, "", 17, ChessUi.Muted);
-                coordinate.alignment = TextAnchor.MiddleCenter; coordinates.Add(coordinate);
+                Image coordinate = ChessUi.Panel("Coordinate", transform, Color.white);
+                coordinate.preserveAspect = true; coordinate.raycastTarget = false; coordinates.Add(coordinate);
             }
             captureTemplate = ChessUi.Panel("Capture visual template", grid, Color.white);
             captureTemplate.preserveAspect = true; captureTemplate.raycastTarget = false; captureTemplate.gameObject.SetActive(false);
@@ -105,22 +108,27 @@ namespace StockFishChess.Chess
             for (int i = 0; i < 64; i++)
             {
                 Anchor(squares[i].rectTransform, i, 0); Anchor(pieces[i].rectTransform, i, 2);
-                squares[i].color = (i % 8 + i / 8) % 2 == 0 ? configuration.DarkSquare : configuration.LightSquare;
+                bool dark = (i % 8 + i / 8) % 2 == 0;
+                squares[i].sprite = dark ? configuration.DarkSquareSprite : configuration.LightSquareSprite;
+                squares[i].color = squares[i].sprite != null ? Color.white : dark ? configuration.DarkSquare : configuration.LightSquare;
             }
             for (int i = 0; i < 8; i++)
             {
-                string file = ((char)('a' + (side == Side.White ? i : 7 - i))).ToString();
-                string rank = (side == Side.White ? i + 1 : 8 - i).ToString();
-                SetCoordinate(coordinates[i], file, new Vector2(.045f + .91f * (i + .5f) / 8, .021f));
-                SetCoordinate(coordinates[i + 8], file, new Vector2(.045f + .91f * (i + .5f) / 8, .979f));
-                SetCoordinate(coordinates[i + 16], rank, new Vector2(.021f, .045f + .91f * (i + .5f) / 8));
-                SetCoordinate(coordinates[i + 24], rank, new Vector2(.979f, .045f + .91f * (i + .5f) / 8));
+                int file = side == Side.White ? i : 7 - i;
+                int rank = file + 8;
+                SetCoordinate(coordinates[i], file, new Vector2(.045f + .91f * (i + .5f) / 8, .0225f));
+                SetCoordinate(coordinates[i + 8], file, new Vector2(.045f + .91f * (i + .5f) / 8, .9775f));
+                SetCoordinate(coordinates[i + 16], rank, new Vector2(.0225f, .045f + .91f * (i + .5f) / 8));
+                SetCoordinate(coordinates[i + 24], rank, new Vector2(.9775f, .045f + .91f * (i + .5f) / 8));
             }
         }
-        private static void SetCoordinate(Text text, string value, Vector2 anchor)
+        private void SetCoordinate(Image image, int index, Vector2 anchor)
         {
-            text.text = value; text.rectTransform.anchorMin = text.rectTransform.anchorMax = anchor;
-            text.rectTransform.pivot = new Vector2(.5f, .5f); text.rectTransform.anchoredPosition = Vector2.zero; text.rectTransform.sizeDelta = new Vector2(24, 24);
+            image.sprite = configuration.Coordinates != null && index < configuration.Coordinates.Length ? configuration.Coordinates[index] : null;
+            image.enabled = image.sprite != null;
+            Vector2 size = image.sprite != null ? image.sprite.rect.size * .00028f : Vector2.zero;
+            image.rectTransform.anchorMin = anchor - size * .5f; image.rectTransform.anchorMax = anchor + size * .5f;
+            image.rectTransform.pivot = new Vector2(.5f, .5f); image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
         }
 
         public void Render(Position authoritative, Side side, MoveRecord latest, bool animate = false)
@@ -173,7 +181,39 @@ namespace StockFishChess.Chess
                             markers[move.To].color = configuration.LegalMoveColor; markers[move.To].SetVerticesDirty();
                         }
             }
-            if (position != null && preferences.HighlightCheck && position.IsInCheck(position.Turn)) overlays[position.KingSquare(position.Turn)].color = configuration.CheckSquare;
+            int king = position != null && preferences.HighlightCheck && position.IsInCheck(position.Turn) ? position.KingSquare(position.Turn) : -1;
+            if (king != checkedSquare) ClearCheckEffect();
+            checkedSquare = king;
+            UpdateCheckEffect();
+        }
+
+        private void UpdateCheckEffect()
+        {
+            if (checkedSquare < 0 || !preferences.HighlightCheck || !isActiveAndEnabled)
+            {
+                ClearCheckEffect(); return;
+            }
+            if (checkEffect == null && Application.isPlaying)
+            {
+                var effect = new GameObject("Check danger", typeof(RectTransform), typeof(CanvasRenderer), typeof(CheckDangerEffect));
+                effect.layer = grid.gameObject.layer;
+                effect.transform.SetParent(grid, false); effect.transform.SetSiblingIndex(64);
+                checkEffect = effect.GetComponent<CheckDangerEffect>(); checkEffect.raycastTarget = false;
+                ChessUi.Stretch(checkEffect.rectTransform); checkStartedAt = Time.unscaledTime;
+            }
+            float age = Time.unscaledTime - checkStartedAt;
+            Color color = configuration.CheckSquare;
+            if (preferences.Animations && Application.isPlaying) color.a *= .55f + CheckDangerEffect.Heartbeat(age) * .45f;
+            overlays[checkedSquare].color = color;
+            if (checkEffect != null) checkEffect.Refresh((Cell(checkedSquare) + Vector2.one * .5f) / 8,
+                configuration.CheckSquare, age, preferences.Animations);
+        }
+
+        private void ClearCheckEffect()
+        {
+            if (checkEffect == null) return;
+            checkEffect.gameObject.SetActive(false);
+            Destroy(checkEffect.gameObject); checkEffect = null;
         }
 
         private void AnimateMove(MoveRecord record)
@@ -304,7 +344,11 @@ namespace StockFishChess.Chess
             }
         }
 
-        private void Update() => UpdateMotions();
+        private void Update()
+        {
+            UpdateMotions();
+            UpdateCheckEffect();
+        }
         private void SampleMove(Motion motion, float t, out Vector2 offset, out Vector3 scale, out float rotation)
         {
             float travel = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(AnticipationFraction, ImpactFraction, t));
@@ -400,6 +444,7 @@ namespace StockFishChess.Chess
 
         public void CancelEffects()
         {
+            ClearCheckEffect();
             foreach (Motion motion in motions) FinishMotion(motion);
             motions.Clear(); if (grid != null) grid.anchoredPosition = gridRestPosition;
             if (input != null) input.CancelDrag();
@@ -415,7 +460,7 @@ namespace StockFishChess.Chess
             if (file < 0 || file > 7 || rank < 0 || rank > 7) return -1;
             return perspective == Side.White ? rank * 8 + file : (7 - rank) * 8 + 7 - file;
         }
-        private void OnDisable() { CancelEffects(); }
+        private void OnDisable() { CancelEffects(); checkedSquare = -1; }
     }
 
 }
